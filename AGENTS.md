@@ -27,6 +27,7 @@ pnpm changeset      # Create changeset for versioning
 - **Published packages**: `packages/uniku` (ID generators) and `packages/cli` (the `uniku` command)
 - **Release scope**: Changesets versions and tags only the published packages; keep private workspaces such as `examples` and the Cloudflare E2E workspace out of generated versions, tags, and changelogs
 - **Runnable docs examples**: `examples` contains Bun tests for the typechecked Hono, Drizzle v1, and Effect v4 examples rendered by the docs site
+- **Docs picker widget**: `apps/docs/src/lib/id-formats.ts` is the only statement of what each format spends, as bit budgets that derive length, storage, creation order, and collision space. `id-collision.ts` turns a workload into odds through knotkit's Poisson survival probability, and `id-picker.ts` ranks formats against it. The docs app is the only private workspace that imports `uniku` at runtime; keep its claims inside that registry and hold them with `apps/docs/src/**/*.test.ts` (`pnpm --filter @uniku/docs test:unit`)
 - **E2E workspace**: Cloudflare Workers tests live under `packages/uniku/__tests__/e2e/runtimes/cloudflare`
 - **Entry points**: Separate library imports per generator (`uniku/uuid/v7`, `uniku/ulid`, etc.) — no barrel exports
 - **Runtime**: Uses Web Crypto API (`globalThis.crypto`) for universal compatibility

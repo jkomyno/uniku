@@ -9,7 +9,8 @@
     "dev": "vite dev",
     "preview": "vite preview",
     "generate:api": "pnpm exec tsx scripts/generate-api-reference.ts",
-    "typecheck": "pnpm run generate:api && fumadocs-mdx && tsc --noEmit"
+    "typecheck": "pnpm run generate:api && fumadocs-mdx && tsc --noEmit",
+    "test:unit": "vitest run"
   },
   "dependencies": {
     "@orama/orama": "3.1.18",
@@ -19,10 +20,12 @@
     "fumadocs-core": "16.11.1",
     "fumadocs-mdx": "15.1.0",
     "fumadocs-ui": "16.11.1",
+    "knotkit": "0.1.0",
     "lucide-react": "1.24.0",
     "react": "19.2.7",
     "react-dom": "19.2.7",
-    "seroval": "1.5.5"
+    "seroval": "1.5.5",
+    "uniku": "workspace:*"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.2",
@@ -33,6 +36,7 @@
     "@vitejs/plugin-react": "6.0.3",
     "tailwindcss": "4.3.2",
     "typescript": "catalog:",
-    "vite": "8.1.4"
+    "vite": "8.1.4",
+    "vitest": "catalog:"
   }
 }

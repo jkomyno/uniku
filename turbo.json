@@ -3,7 +3,8 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["build/**", "dist/**", ".source/**"]
+      "outputs": ["build/**", "dist/**", ".source/**"],
+      "env": ["DOCS_BASE_PATH"]
     },
     "typecheck": {
       "dependsOn": ["^build"],
