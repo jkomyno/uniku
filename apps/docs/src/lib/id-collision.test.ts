@@ -160,7 +160,7 @@ describe('ranking', () => {
 
     expect(verdicts.slice(0, lastFit + 1).every((verdict) => verdict === 'fits')).toBe(true)
     expect(rows[0]?.missed).toBeNull()
-    expect(rows.some((row) => row.missed === 'a clock')).toBe(true)
+    expect(rows.some((row) => row.missed?.kind === 'creation-order')).toBe(true)
   })
 
   it('rejects a format that cannot land in the requested column', () => {

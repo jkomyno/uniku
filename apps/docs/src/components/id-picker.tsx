@@ -1,7 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import { URL_ALPHABET } from 'uniku/nanoid'
 import { DEFAULT_GENERATION_OPTIONS, type ColumnKind, type FormatKey, type GenerationOptions } from '@/lib/id-formats'
-import { rankFormats, type PickRow } from '@/lib/id-picker'
+import { rankFormats, type Missed, type PickRow } from '@/lib/id-picker'
 import { generateSamples, sampleBytes, sampleTimestamp } from '@/lib/id-samples'
 
 /**
@@ -75,6 +75,31 @@ function formatOdds(log10Probability: number): string {
     return `${trimZeros(10 ** log10Probability * 100)}%`
   }
   return `1 in 10^${-Math.round(log10Probability)}`
+}
+
+/** How a column kind is written in the controls and in a row's verdict. */
+const COLUMN_LABELS = {
+  uuid: 'uuid',
+  integer: 'BIGINT',
+  text: 'text',
+} as const satisfies Record<ColumnKind, string>
+
+/**
+ * Why a row does not fit, in the words of the control that rejected it. The first
+ * requirement missed wins, so a row shows one reason rather than a list.
+ */
+function missedLabel(missed: Missed | null): string {
+  if (missed === null) {
+    return 'fits'
+  }
+  switch (missed.kind) {
+    case 'column':
+      return `not ${COLUMN_LABELS[missed.wants]}`
+    case 'creation-order':
+      return 'no creation order'
+    case 'budget':
+      return 'over budget'
+  }
 }
 
 /** Characters and, when uniku can emit bytes, the stored width. Both, so rows compare. */
@@ -286,7 +311,7 @@ function FormatRow({
       <button type="button" aria-pressed={chosen} onClick={onChoose} data-verdict={verdict} className="id-picker-row">
         <span className="id-picker-name">
           {facts.label}
-          <small>{missed === null ? 'fits' : `needs ${missed}`}</small>
+          <small>{missedLabel(missed)}</small>
         </span>
         <span className="id-picker-bar">
           <span style={{ width: `${axisShare(log10Capacity)}%` }} />

@@ -615,7 +615,7 @@ article > [class~='@container'] > a[class~='border']:focus-visible {
   cursor: pointer;
   display: grid;
   gap: 0.85rem;
-  grid-template-columns: 6.5rem minmax(0, 1fr) 5.5rem;
+  grid-template-columns: 8rem minmax(0, 1fr) 6.5rem;
   padding: 0.5rem 0;
   text-align: left;
   width: 100%;
@@ -782,7 +782,7 @@ article > [class~='@container'] > a[class~='border']:focus-visible {
 
   .id-picker-row {
     gap: 0.5rem;
-    grid-template-columns: 5.5rem minmax(0, 1fr) 4.5rem;
+    grid-template-columns: 6.5rem minmax(0, 1fr) 5rem;
   }
 }
 

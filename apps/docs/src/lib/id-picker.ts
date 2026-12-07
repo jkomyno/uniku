@@ -18,8 +18,18 @@ export interface PickRequest {
 
 export type Verdict = 'fits' | 'over-budget' | 'wrong-shape'
 
+/** A row that clears every requirement outranks one that misses on budget alone. */
+const VERDICT_RANK = {
+  fits: 0,
+  'over-budget': 1,
+  'wrong-shape': 2,
+} satisfies Record<Verdict, number>
+
 /** The requirements a row can miss. */
-export type Missed = 'column' | 'a clock' | 'budget'
+export type Missed =
+  | { readonly kind: 'column'; readonly wants: ColumnKind }
+  | { readonly kind: 'creation-order' }
+  | { readonly kind: 'budget' }
 
 export interface PickRow {
   readonly facts: FormatFacts
@@ -33,13 +43,13 @@ export interface PickRow {
 
 function judge(facts: FormatFacts, request: PickRequest, forecast: CollisionForecast): Missed | null {
   if (request.column !== 'any' && facts.column !== request.column) {
-    return 'column'
+    return { kind: 'column', wants: request.column }
   }
   if (request.needsCreationOrder && !facts.timeOrdered) {
-    return 'a clock'
+    return { kind: 'creation-order' }
   }
   if (forecast.log10Probability > request.log10RiskBudget) {
-    return 'budget'
+    return { kind: 'budget' }
   }
   return null
 }
@@ -48,7 +58,7 @@ function verdictFor(missed: Missed | null): Verdict {
   if (missed === null) {
     return 'fits'
   }
-  return missed === 'budget' ? 'over-budget' : 'wrong-shape'
+  return missed.kind === 'budget' ? 'over-budget' : 'wrong-shape'
 }
 
 export function rankFormats(request: PickRequest): PickRow[] {
@@ -65,8 +75,9 @@ export function rankFormats(request: PickRequest): PickRow[] {
   })
 
   return rows.sort((left, right) => {
-    if (left.verdict !== right.verdict) {
-      return left.verdict === 'fits' ? -1 : right.verdict === 'fits' ? 1 : 0
+    const byVerdict = VERDICT_RANK[left.verdict] - VERDICT_RANK[right.verdict]
+    if (byVerdict !== 0) {
+      return byVerdict
     }
     const byRisk = left.forecast.log10Probability - right.forecast.log10Probability
     return byRisk === 0 ? left.facts.storageBytes - right.facts.storageBytes : byRisk
