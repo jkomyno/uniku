@@ -90,17 +90,18 @@ describe('sqid', () => {
     expect(() => sqid.create(options)).toThrow(expect.objectContaining({ code, strategy: 'sqid' }))
   })
 
-  it('decodes IDs blocked by the default list and validates the canonical replacement', () => {
-    expect(sqid([4_572_721])).toBe('JExTR')
-    expect(sqid.decode('aho1e')).toEqual([4_572_721])
-    expect(sqid.isValid('aho1e')).toBe(false)
-    expect(sqid.isValid('JExTR')).toBe(true)
-    expect(sqid.create({ blocklist: [] })([4_572_721])).toBe('aho1e')
+  it('defaults to the same behavior as an explicitly empty blocklist', () => {
+    const numbers = [4_572_721]
+    const unfiltered = sqid.create({ blocklist: [] })
+    const id = unfiltered(numbers)
+    expect(sqid(numbers)).toBe(id)
+    expect(sqid.decode(id)).toEqual(numbers)
+    expect(sqid.isValid(id)).toBe(true)
   })
 
-  it('replaces the default list with a case-insensitive custom list', () => {
+  it('matches a configured word case-insensitively and still decodes the original ID', () => {
     const codec = sqid.create({ blocklist: ['ArUO'] })
-    expect(codec([4_572_721])).toBe('aho1e')
+    expect(sqid([100_000])).toBe('ArUO')
     expect(codec([100_000])).toBe('QyG4')
     expect(codec.decode('ArUO')).toEqual([100_000])
     expect(codec.isValid('ArUO')).toBe(false)

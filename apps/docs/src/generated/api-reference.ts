@@ -979,7 +979,7 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
               "type": "number"
             },
             {
-              "description": "Replaces the default list. Pass an empty array to disable blocking.",
+              "description": "Words to avoid when encoding. Defaults to an empty list.",
               "name": "blocklist",
               "optional": true,
               "type": "readonly string[]"

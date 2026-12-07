@@ -359,7 +359,7 @@ describe('Cross-Validation: XID', () => {
 })
 
 const sqidsConfigurations: { label: string; options: SqidOptions }[] = [
-  { label: 'default options', options: {} },
+  { label: 'an empty blocklist', options: {} },
   { label: 'small alphabet with padding', options: { alphabet: 'abc', minLength: 34, blocklist: [] } },
   {
     label: 'uppercase alphabet and lowercase blocklist',
@@ -373,7 +373,7 @@ describe('Cross-Validation: Sqids', () => {
     const reference = new NpmSqids({
       alphabet: options.alphabet,
       minLength: options.minLength,
-      blocklist: options.blocklist === undefined ? undefined : new Set(options.blocklist),
+      blocklist: new Set(options.blocklist),
     })
     const testSequences = [
       [1, 2, 3],

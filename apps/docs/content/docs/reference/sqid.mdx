@@ -20,12 +20,12 @@ Each input must be a safe integer from `0` through `Number.MAX_SAFE_INTEGER`. An
 Create a callable encoder with `sqid.create()` and reuse it for the same configuration. `minLength` pads shorter IDs to the requested length and allows longer IDs when the input needs them. To use a custom alphabet, supply at least three distinct ASCII characters and use that same alphabet when decoding.
 
 ```ts
-const publicKey = sqid.create({ minLength: 10 })
+const publicKey = sqid.create({ minLength: 10, blocklist: ['reserved'] })
 const id = publicKey([1, 2, 3]) // '86Rf07xd4z'
 publicKey.decode(id) // [1, 2, 3]
 ```
 
-`blocklist` replaces the default list of words to avoid. Pass `[]` to disable it. The encoder tries a different representation for the same numbers when it encounters a blocked ID. It throws `InvalidInputError` if every candidate is blocked. [Sqids specification](https://github.com/sqids/sqids-spec/blob/49b8ad8ea0725ee79c374ceb098cf100b52b0ec5/src/index.ts)
+Uniku defaults to an empty blocklist. Supply the words your application wants to avoid through `blocklist`. The encoder tries a different representation for the same numbers when it encounters a blocked ID. It throws `InvalidInputError` if every candidate is blocked. [Sqids specification](https://github.com/sqids/sqids-spec/blob/49b8ad8ea0725ee79c374ceb098cf100b52b0ec5/src/index.ts)
 
 ## Decode existing IDs
 

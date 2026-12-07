@@ -57,14 +57,14 @@ const id: string = nanoid()
 
 ## From `sqids`
 
-Configure the encoder with `sqid.create()` and call the returned function directly. Keep the same alphabet to decode stored IDs. Use the same minimum length and blocklist to reproduce existing strings. Supply a custom blocklist as an array of strings.
+Configure the encoder with `sqid.create()` and call the returned function directly. Keep the same alphabet to decode stored IDs. To reproduce existing strings, pass the same minimum length and blocklist. Uniku defaults to an empty blocklist, so pass the upstream list explicitly if your previous encoder used it.
 
 ```diff
 - import Sqids from 'sqids'
-- const encoder = new Sqids({ minLength: 10 })
+- const encoder = new Sqids({ minLength: 10, blocklist: new Set(['reserved']) })
 - const id = encoder.encode([1, 2, 3])
 + import { sqid } from 'uniku/sqid'
-+ const encoder = sqid.create({ minLength: 10 })
++ const encoder = sqid.create({ minLength: 10, blocklist: ['reserved'] })
 + const id = encoder([1, 2, 3])
 ```
 

@@ -91,9 +91,9 @@ source and destination views and writes exactly 16 bytes at the given offset.
 `sqid(numbers)` encodes an ordered sequence of non-negative safe integers.
 `sqid.decode(id)` reverses the encoding, and `sqid.isValid(id)` checks that
 encoding the decoded numbers reproduces the ID. `sqid.create(options)` binds
-the alphabet, minimum length, and blocklist so callers can reuse them.
-Decoding depends on the alphabet. Padding and the blocklist affect canonical
-encoding.
+the alphabet, minimum length, and blocklist so callers can reuse them. The
+default blocklist is empty. Decoding depends on the alphabet. Padding and the
+blocklist affect canonical encoding.
 
 ## Function Overloads
 

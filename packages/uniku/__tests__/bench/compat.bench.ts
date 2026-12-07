@@ -54,7 +54,7 @@ function row(name: string, tasks: RowTasks): void {
 }
 
 const nexid = await initNeXid()
-const npmSqids = new NpmSqids()
+const npmSqids = new NpmSqids({ blocklist: new Set() })
 const SQID_NUMBERS = [1_234_567, 73_021, 26]
 const V5_NAME = 'www.example.com'
 const V5_LONG_NAME = 'x'.repeat(256)

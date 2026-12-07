@@ -1,5 +1,5 @@
 import { InvalidInputError } from '../errors'
-import { compileBlocklist, DEFAULT_BLOCKLIST } from './blocklist'
+import { compileBlocklist } from './blocklist'
 
 const CACHED_STAGES = 8
 const DEFAULT_ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
@@ -9,7 +9,7 @@ export type SqidOptions = {
   readonly alphabet?: string
   /** An integer from 0 to 255. Defaults to 0. */
   readonly minLength?: number
-  /** Replaces the default list. Pass an empty array to disable blocking. */
+  /** Words to avoid when encoding. Defaults to an empty list. */
   readonly blocklist?: readonly string[]
 }
 
@@ -50,7 +50,7 @@ function digitPositions(alphabet: string): Uint8Array {
 function create(options?: SqidOptions): Sqid {
   const alphabet = options?.alphabet ?? DEFAULT_ALPHABET
   const minLength = options?.minLength ?? 0
-  const blocklist = options?.blocklist ?? DEFAULT_BLOCKLIST
+  const blocklist = options?.blocklist ?? []
 
   if (typeof alphabet !== 'string' || alphabet.length < 3) {
     throw new InvalidInputError('ALPHABET_OUT_OF_RANGE', 'Sqids requires an alphabet of at least 3 characters', {

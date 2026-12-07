@@ -10,7 +10,7 @@ https://github.com/sqids/sqids-spec/blob/49b8ad8ea0725ee79c374ceb098cf100b52b0ec
 Conformance tests:
 https://github.com/sqids/sqids-spec/tree/49b8ad8ea0725ee79c374ceb098cf100b52b0ec5/tests
 
-Default blocklist:
+Upstream default blocklist:
 https://github.com/sqids/sqids-blocklist/blob/084d15864ce0d102fd1aa0e752edb2d78e073e9f/output/blocklist.json
 
 This text describes the pinned upstream algorithm in plain text.
@@ -65,7 +65,8 @@ Match case-insensitively. Discard words shorter than three characters
 and words that cannot occur in the alphabet after case folding. A word
 of length three matches only the entire ID. A longer word containing an
 ASCII digit matches a prefix or suffix. Other words match anywhere.
-A custom blocklist replaces the default. An empty list disables matching.
+Upstream uses a default blocklist that a caller can replace. Uniku
+defaults to an empty blocklist and uses the words supplied by the caller.
 
 Decoding
 --------
@@ -87,8 +88,7 @@ Vectors
     [1, 2, 3] -> 86Rf07    (default)
     [1, 2, 3] -> 86Rf07xd  (minimum length 8)
     [1, 2, 3] -> 489158    (alphabet 0123456789abcdef)
-    [4572721] -> JExTR     (default blocklist)
-    [4572721] -> aho1e     (empty blocklist)
+    [100000]  -> QyG4     (blocklist containing ArUO)
 
 Sqids preserve the numeric input and provide no secrecy. Changing the
 alphabet changes how an ID decodes. Changing the blocklist can change
