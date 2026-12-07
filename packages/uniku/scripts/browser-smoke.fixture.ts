@@ -4,6 +4,7 @@ import { ID_GENERATORS } from 'uniku/generators'
 import { ksuid } from 'uniku/ksuid'
 import { nanoid } from 'uniku/nanoid'
 import { objectid } from 'uniku/objectid'
+import { sqid } from 'uniku/sqid'
 import { tsid } from 'uniku/tsid'
 import { typeid } from 'uniku/typeid'
 import { ulid } from 'uniku/ulid'
@@ -34,6 +35,10 @@ try {
   if (uuidv8(v8Payload) !== '5c146b14-3c52-8afd-938a-375d0df1fbf6') {
     throw new Error('UUID v8 did not reproduce the RFC 9562 Appendix B.2 test vector.')
   }
+  const sqidId = sqid([1, 2, 3])
+  if (sqidId !== '86Rf07' || sqid.decode(sqidId).join(',') !== '1,2,3') {
+    throw new Error('Sqids did not round-trip the specification test vector.')
+  }
   if (typeof tsid() !== 'bigint') {
     throw new Error('TSID did not return a bigint.')
   }
@@ -43,7 +48,12 @@ try {
   if (!ERROR_CODES.includes('LENGTH_OUT_OF_RANGE') || new Set(ERROR_CODES).size !== ERROR_CODES.length) {
     throw new Error('The public error code catalog is incomplete or contains duplicates.')
   }
-  if (!ID_GENERATORS.includes('uuid') || !ID_GENERATORS.includes('tsid') || !ID_GENERATORS.includes('xid')) {
+  if (
+    !ID_GENERATORS.includes('uuid') ||
+    !ID_GENERATORS.includes('tsid') ||
+    !ID_GENERATORS.includes('xid') ||
+    !ID_GENERATORS.includes('sqid')
+  ) {
     throw new Error('The generator manifest is incomplete.')
   }
 

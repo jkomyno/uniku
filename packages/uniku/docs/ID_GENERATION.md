@@ -86,6 +86,15 @@ and is responsible for their uniqueness properties. See [RFC 9562 §5.8](https:/
 The string form preserves the payload. The buffer form supports overlapping
 source and destination views and writes exactly 16 bytes at the given offset.
 
+### Numeric Sequence Variant (Sqids)
+
+`sqid(numbers)` encodes an ordered sequence of non-negative safe integers.
+`sqid.decode(id)` reverses the encoding, and `sqid.isValid(id)` checks that
+encoding the decoded numbers reproduces the ID. `sqid.create(options)` binds
+the alphabet, minimum length, and blocklist so callers can reuse them. The
+default blocklist is empty. Decoding depends on the alphabet. Padding and the
+blocklist affect canonical encoding.
+
 ## Function Overloads
 
 Generators support two modes via overloads:
@@ -93,6 +102,7 @@ Generators support two modes via overloads:
 - **Buffer mode**: `generator(options, buf, offset)` writes to provided `Uint8Array`
 
 `uuidv5` takes `(name, namespace)` in place of `options`. `uuidv8` takes `payload`.
+Sqids use the string form with `numbers` as the input.
 
 ## Options Type
 

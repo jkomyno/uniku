@@ -3,6 +3,7 @@ import { createId as npmCuid2, isCuid as npmIsCuid } from '@paralleldrive/cuid2'
 import { ObjectId as NpmObjectId } from 'bson'
 import { nanoid as npmNanoid } from 'nanoid'
 import { init as initNeXid, XID as npmNeXid } from 'nexid'
+import NpmSqids, { defaultOptions as npmSqidsDefaults } from 'sqids'
 import { TSID as npmTsid } from 'tsid-ts'
 import { typeid as npmTypeid, fromString as npmTypeidFromString } from 'typeid-js'
 import { isValid as npmIsValidUlid, ulid as npmUlid } from 'ulid'
@@ -10,6 +11,7 @@ import { cuid2 } from 'uniku/cuid2'
 import { ksuid } from 'uniku/ksuid'
 import { nanoid } from 'uniku/nanoid'
 import { objectid } from 'uniku/objectid'
+import { sqid } from 'uniku/sqid'
 import { tsid } from 'uniku/tsid'
 import { typeid } from 'uniku/typeid'
 import { ulid } from 'uniku/ulid'
@@ -52,6 +54,11 @@ function row(name: string, tasks: RowTasks): void {
 }
 
 const nexid = await initNeXid()
+const sqidsBlocklist = [...npmSqidsDefaults.blocklist]
+const unikuSqids = sqid.create({ blocklist: sqidsBlocklist })
+const npmSqids = new NpmSqids({ blocklist: new Set(sqidsBlocklist) })
+const SQIDS_BENCHMARK_NAME = 'Sqids (3 numbers, upstream blocklist)'
+const SQID_NUMBERS = [1_234_567, 73_021, 26]
 const V5_NAME = 'www.example.com'
 const V5_LONG_NAME = 'x'.repeat(256)
 
@@ -66,6 +73,7 @@ const testIds = {
   unikuCuid2: cuid2(),
   unikuKsuid: ksuid(),
   unikuObjectid: objectid(),
+  unikuSqid: unikuSqids(SQID_NUMBERS),
   unikuTsid: tsid.toString(tsid()),
   unikuXid: xid(),
   v8: '5c146b14-3c52-8afd-938a-375d0df1fbf6',
@@ -78,6 +86,7 @@ const testIds = {
   npmCuid2: npmCuid2(),
   npmKsuid: npmKsuid.random().toString(),
   npmObjectid: new NpmObjectId().toHexString(),
+  npmSqid: npmSqids.encode(SQID_NUMBERS),
   npmTsid: npmTsid.create().toString(),
   npmXid: nexid.fastId(),
 }
@@ -98,6 +107,7 @@ describe('Generation', () => {
   // npmKsuid.random() returns a Buffer wrapper, so the string conversion is part of the work.
   row('KSUID', { uniku: () => ksuid(), npm: () => npmKsuid.random().toString() })
   row('ObjectID', { uniku: () => objectid(), npm: () => new NpmObjectId().toHexString() })
+  row(SQIDS_BENCHMARK_NAME, { uniku: () => unikuSqids(SQID_NUMBERS), npm: () => npmSqids.encode(SQID_NUMBERS) })
   row('TSID', { uniku: () => tsid(), npm: () => npmTsid.create() })
   row('XID', { uniku: () => xid(), npm: () => nexid.fastId() })
 })
@@ -138,6 +148,10 @@ describe('Validation', () => {
     uniku: () => objectid.isValid(testIds.npmObjectid),
     npm: () => NpmObjectId.isValid(testIds.unikuObjectid),
   })
+  row(SQIDS_BENCHMARK_NAME, {
+    uniku: () => unikuSqids.isValid(testIds.npmSqid),
+    npm: () => npmSqids.encode(npmSqids.decode(testIds.unikuSqid)) === testIds.unikuSqid,
+  })
   // tsid.isValid checks a bigint range, not a string format, so validating a
   // string goes through fromString first, as the CLI's validateTsid does.
   // tsid-ts has no boolean isValid either: TSID.fromString throws on malformed input.
@@ -167,5 +181,12 @@ describe('Validation', () => {
         return undefined
       }
     },
+  })
+})
+
+describe('Decoding', () => {
+  row(SQIDS_BENCHMARK_NAME, {
+    uniku: () => unikuSqids.decode(testIds.npmSqid),
+    npm: () => npmSqids.decode(testIds.unikuSqid),
   })
 })

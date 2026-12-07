@@ -8,6 +8,7 @@ import { cuid2 } from 'uniku/cuid2'
 import { ksuid } from 'uniku/ksuid'
 import { nanoid, URL_ALPHABET } from 'uniku/nanoid'
 import { objectid } from 'uniku/objectid'
+import { sqid } from 'uniku/sqid'
 import { tsid } from 'uniku/tsid'
 import { typeid } from 'uniku/typeid'
 import { ulid } from 'uniku/ulid'
@@ -37,6 +38,7 @@ app.get('/', (c) => {
       'tsid',
       'cuid2',
       'nanoid',
+      'sqid',
     ],
   })
 })
@@ -267,6 +269,12 @@ app.get('/uuid-v8/vector', (c) => {
   const buf = new Uint8Array(20)
   uuidv8(payload, buf, 4)
   return c.json({ id: uuidv8(payload), fromBuffer: uuidv8.fromBytes(buf.subarray(4)) })
+})
+
+app.get('/sqid/vector', (c) => {
+  const codec = sqid.create({ minLength: 10 })
+  const id = codec([1, 2, 3])
+  return c.json({ id, numbers: codec.decode(id), valid: codec.isValid(id) })
 })
 
 // ============================================================================

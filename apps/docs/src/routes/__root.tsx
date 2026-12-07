@@ -11,11 +11,10 @@ export const Route = createRootRoute({
       { charSet: 'utf-8' },
       { content: 'width=device-width, initial-scale=1', name: 'viewport' },
       {
-        content:
-          'Twelve type-safe ID strategies behind one consistent API, with independent entry points and published performance measurements.',
+        content: 'Thirteen type-safe ID strategies with independent entry points and published benchmarks.',
         name: 'description',
       },
-      { title: 'uniku: twelve type-safe ID strategies' },
+      { title: 'uniku: thirteen type-safe ID strategies' },
     ],
   }),
 })

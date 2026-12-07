@@ -3,6 +3,7 @@ import { createId as npmCuid2, isCuid as npmIsCuid } from '@paralleldrive/cuid2'
 import { ObjectId as npmObjectId } from 'bson'
 import { nanoid as npmNanoid } from 'nanoid'
 import { init as initNeXid, XID as npmNeXid } from 'nexid'
+import NpmSqids from 'sqids'
 import { TSID as npmTsid } from 'tsid-ts'
 import { TypeID as NpmTypeID, fromUUID as npmTypeidFromUuid } from 'typeid-js'
 import { isValid as npmIsValidUlid, ulid as npmUlid } from 'ulid'
@@ -19,6 +20,7 @@ import { cuid2 } from '@/src/cuid2/cuid2'
 import { ksuid } from '@/src/ksuid/ksuid'
 import { nanoid } from '@/src/nanoid/nanoid'
 import { objectid } from '@/src/objectid/objectid'
+import { sqid, type SqidOptions } from '@/src/sqid/sqid'
 import { tsid } from '@/src/tsid/tsid'
 import { typeid } from '@/src/typeid/typeid'
 import { ulid } from '@/src/ulid/ulid'
@@ -354,4 +356,38 @@ describe('Cross-Validation: XID', () => {
       expect(() => npmNeXid.fromString(id)).toThrow()
     },
   )
+})
+
+const sqidsConfigurations: { label: string; options: SqidOptions }[] = [
+  { label: 'an empty blocklist', options: {} },
+  { label: 'small alphabet with padding', options: { alphabet: 'abc', minLength: 34, blocklist: [] } },
+  {
+    label: 'uppercase alphabet and lowercase blocklist',
+    options: { alphabet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', blocklist: ['sxnzkl'] },
+  },
+]
+
+describe('Cross-Validation: Sqids', () => {
+  it.each(sqidsConfigurations)('matches the npm package with $label', ({ options }) => {
+    const codec = sqid.create(options)
+    const reference = new NpmSqids({
+      alphabet: options.alphabet,
+      minLength: options.minLength,
+      blocklist: new Set(options.blocklist),
+    })
+    const testSequences = [
+      [1, 2, 3],
+      [4_572_721],
+      [Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER - 1, 0],
+      Array.from({ length: BATCH_SIZE }, (_, index) => index),
+      ...Array.from({ length: BATCH_SIZE }, (_, index) => [index, index * 7_919]),
+    ]
+    for (const numbers of testSequences) {
+      const encoded = codec(numbers)
+      const referenceId = reference.encode(numbers)
+      expect(encoded).toBe(referenceId)
+      expect(codec.decode(referenceId)).toEqual(numbers)
+      expect(reference.decode(encoded)).toEqual(numbers)
+    }
+  })
 })

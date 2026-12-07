@@ -108,6 +108,10 @@ records the mean time per call. The fastest rows take tens of nanoseconds per
 call, close to the timer's resolution, so timing one call at a time would mostly
 measure the timer and the harness.
 
+The Sqids compatibility rows use the same 560-word blocklist from `sqids@0.3.0`
+in both implementations. They reuse the configured encoders across iterations.
+Encoding and canonical validation include blocklist matching.
+
 `bench-results.ts` carries the statistics:
 
 - Dispersion uses the median absolute deviation scaled by 1.4826 rather than a

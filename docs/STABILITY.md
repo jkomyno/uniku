@@ -17,6 +17,7 @@ The `uniku@1.x` public entry points are:
 - `uniku/typeid`
 - `uniku/cuid/v2`
 - `uniku/nanoid`
+- `uniku/sqid`
 - `uniku/ksuid`
 - `uniku/objectid`
 - `uniku/xid`

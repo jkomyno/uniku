@@ -1,0 +1,99 @@
+Sqids Specification
+===================
+
+Status: Upstream project specification.
+Revision: 49b8ad8ea0725ee79c374ceb098cf100b52b0ec5 (2025-01-03)
+
+Reference implementation:
+https://github.com/sqids/sqids-spec/blob/49b8ad8ea0725ee79c374ceb098cf100b52b0ec5/src/index.ts
+
+Conformance tests:
+https://github.com/sqids/sqids-spec/tree/49b8ad8ea0725ee79c374ceb098cf100b52b0ec5/tests
+
+Upstream default blocklist:
+https://github.com/sqids/sqids-blocklist/blob/084d15864ce0d102fd1aa0e752edb2d78e073e9f/output/blocklist.json
+
+This text describes the pinned upstream algorithm in plain text.
+
+Inputs and defaults
+-------------------
+
+A Sqid encodes an ordered sequence of non-negative integers. JavaScript
+supports integers through 9007199254740991 (Number.MAX_SAFE_INTEGER).
+The empty sequence encodes to the empty string.
+
+The alphabet must contain at least three unique single-byte characters.
+The default alphabet is abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.
+The default minimum length is 0. A configured minimum length is an
+unsigned integer from 0 through 255.
+
+Shuffle
+-------
+
+Use zero-based indices. For an alphabet of length N, start i at 0 and j
+at N - 1. While j is positive, compute
+
+    r = (i * j + code(alphabet[i]) + code(alphabet[j])) mod N
+
+Swap alphabet[i] with alphabet[r], increment i and decrement j. Character
+codes are taken from the current alphabet, after any preceding swaps.
+
+Encoding
+--------
+
+1. Shuffle the configured alphabet once to obtain A. Set B = N - 1.
+2. Calculate the initial offset:
+
+       (count + sum(code(A[number[i] mod N]) + i)) mod N
+
+3. Rotate A left by that offset. Save the first character as the ID
+   prefix and reverse the rotated alphabet.
+4. For each number, reserve the first character of the current alphabet
+   as the separator. Encode the number in base B using the remaining
+   characters as digits in order. Zero uses one digit. If more numbers
+   remain, append the separator and shuffle the current alphabet.
+5. If the ID is shorter than the minimum length, append the current
+   separator. Shuffle and append as much of the shuffled alphabet as
+   fits. Repeat the shuffle and append until the minimum length is met.
+6. If the blocklist matches, retry from step 3 with the next offset
+   modulo N. Fail if every distinct offset is blocked.
+
+Blocklist
+---------
+
+Match case-insensitively. Discard words shorter than three characters
+and words that cannot occur in the alphabet after case folding. A word
+of length three matches only the entire ID. A longer word containing an
+ASCII digit matches a prefix or suffix. Other words match anywhere.
+Upstream uses a default blocklist that a caller can replace. Uniku
+defaults to an empty blocklist and uses the words supplied by the caller.
+
+Decoding
+--------
+
+An empty ID or a character outside the configured alphabet yields an
+empty sequence. Locate the prefix in A to recover the offset. Rotate
+and reverse A as in encoding. Read digits until the current separator
+or end of input, then convert that run from base B to an integer. On
+a separator, shuffle the alphabet and continue with the next run. An
+empty run ends decoding and the remaining characters are padding.
+
+The alphabet determines decoding. Minimum length and blocklist affect
+encoding only. A canonical ID equals the result of re-encoding the
+decoded sequence using the selected configuration.
+
+Vectors
+-------
+
+    [1, 2, 3] -> 86Rf07    (default)
+    [1, 2, 3] -> 86Rf07xd  (minimum length 8)
+    [1, 2, 3] -> 489158    (alphabet 0123456789abcdef)
+    [100000]  -> QyG4     (blocklist containing ArUO)
+
+Sqids preserve the numeric input and provide no secrecy. Changing the
+alphabet changes how an ID decodes. Changing the blocklist can change
+the canonical encoding while leaving previous encodings decodable.
+
+Further reading:
+https://sqids.org/faq
+https://uuid-kit.com/en/sqids
