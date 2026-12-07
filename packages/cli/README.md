@@ -4,7 +4,7 @@
 [![Documentation](https://img.shields.io/badge/docs-CLI-5b5bd6.svg)](https://jkomyno.github.io/uniku/docs/cli/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-The CLI supports eleven ID strategies. Generate, validate, and inspect UUID v4/v5/v7, ULID, TypeID, CUID v2, Nanoid, KSUID, ObjectID, XID, and TSID from a terminal or shell pipeline.
+The CLI covers every generator the library ships. Generate UUID v4, v5, v7, and v8, ULID, TypeID, CUID v2, Nanoid, KSUID, ObjectID, XID, and TSID from a terminal or shell pipeline, then validate and inspect them. Sqids encode non-negative integer sequences and decode back to those numbers.
 
 [CLI documentation](https://jkomyno.github.io/uniku/docs/cli/) · [GitHub releases](https://github.com/jkomyno/uniku/releases) · [Library documentation](https://jkomyno.github.io/uniku/)
 

@@ -1,22 +1,24 @@
 import { ksuid } from 'uniku/ksuid'
 import { objectid } from 'uniku/objectid'
+import { sqid } from 'uniku/sqid'
 import { tsid } from 'uniku/tsid'
 import { typeid } from 'uniku/typeid'
 import { ulid } from 'uniku/ulid'
 import { uuidv4 } from 'uniku/uuid/v4'
 import { uuidv5 } from 'uniku/uuid/v5'
 import { uuidv7 } from 'uniku/uuid/v7'
+import { uuidv8 } from 'uniku/uuid/v8'
 import { xid } from 'uniku/xid'
-import type { IdType, InspectResult } from '@/src/domain/types'
+import type { IdType, InspectResult, SqidConfig } from '@/src/domain/types'
 import { typeidUuidVersion, validateAs, validateAutoDetect } from '@/src/validators/validate'
 
 /**
  * Inspect an ID and extract metadata.
- * If type is not provided, auto-detect is used.
+ * If type is not provided, auto-detect is used, which never yields `sqid`.
  */
-export function inspectId(id: string, type?: IdType): InspectResult | null {
+export function inspectId(id: string, type?: IdType, sqidConfig?: SqidConfig): InspectResult | null {
   const resolvedType = type ?? detectType(id)
-  if (!resolvedType || !validateAs(id, resolvedType).valid) return null
+  if (!resolvedType || !validateAs(id, resolvedType, sqidConfig).valid) return null
 
   switch (resolvedType) {
     case 'uuid':
@@ -37,6 +39,8 @@ export function inspectId(id: string, type?: IdType): InspectResult | null {
       return inspectTsid(id)
     case 'xid':
       return inspectXid(id)
+    case 'sqid':
+      return inspectSqid(id, sqidConfig)
   }
 }
 
@@ -75,6 +79,15 @@ function inspectUuid(id: string): InspectResult {
       id,
       type: 'uuid',
       version: 5,
+      note: 'This ID type contains no decodable metadata.',
+    }
+  }
+
+  if (uuidv8.isValid(id)) {
+    return {
+      id,
+      type: 'uuid',
+      version: 8,
       note: 'This ID type contains no decodable metadata.',
     }
   }
@@ -217,5 +230,15 @@ function inspectTsid(id: string): InspectResult {
     timestamp: new Date(ms).toISOString(),
     timestamp_ms: ms,
     random,
+  }
+}
+
+function inspectSqid(id: string, config?: SqidConfig): InspectResult {
+  const encoder = sqid.create({ alphabet: config?.alphabet, minLength: config?.minLength })
+  return {
+    id,
+    type: 'sqid',
+    numbers: encoder.decode(id),
+    note: 'Sqids decode to the numbers shown and carry no other embedded metadata.',
   }
 }

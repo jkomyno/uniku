@@ -11,7 +11,17 @@ const type = Flag.Literals('type', ID_GENERATORS).pipe(
 
 const json = Flag.Boolean('json').pipe(Flag.withDescription('Output as JSON'), Flag.withDefault(false))
 
-export const inspectCmd = Command.make('inspect', { id, type, json }, runInspect).pipe(
+const alphabet = Flag.String('alphabet').pipe(
+  Flag.withDescription('Sqid alphabet used to decode the ID (used with --type sqid)'),
+  Flag.optional,
+)
+
+const minLength = Flag.Int('min-length').pipe(
+  Flag.withDescription('Sqid minimum length used to generate the ID (used with --type sqid)'),
+  Flag.optional,
+)
+
+export const inspectCmd = Command.make('inspect', { id, type, json, alphabet, minLength }, runInspect).pipe(
   Command.withDescription('Decode and inspect an ID'),
   Command.withExamples([
     {
@@ -20,5 +30,9 @@ export const inspectCmd = Command.make('inspect', { id, type, json }, runInspect
     },
     { command: 'uniku inspect --type uuid 3F2504E0-4F89-41D3-9A0C-0305E82C3301', description: 'Skip auto-detection' },
     { command: 'uniku inspect -- --tricky-id', description: 'Inspect an ID that starts with a dash' },
+    {
+      command: 'uniku inspect --type sqid 86Rf07',
+      description: 'Decode a Sqid back to the numbers it encodes',
+    },
   ]),
 )
