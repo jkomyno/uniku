@@ -4,7 +4,7 @@ description: Generate, inspect, and validate IDs from the terminal.
 icon: Terminal
 ---
 
-`@uniku/cli` is the command-line companion to the library. It is useful when an ID belongs in a shell pipeline, a migration, or a one-off diagnostic instead of your application source. It supports UUID v4/v5/v7, ULID, TypeID, CUID v2, Nanoid, KSUID, MongoDB ObjectID, XID, and TSID.
+`@uniku/cli` is the command-line companion to the library. It is useful when an ID belongs in a shell pipeline, a migration, or a one-off diagnostic instead of your application source. It covers every generator the library ships: UUID v4, v5, v7, and v8, ULID, TypeID, CUID v2, Nanoid, KSUID, MongoDB ObjectID, XID, TSID, and Sqids.
 
 ## Install
 
@@ -76,11 +76,11 @@ Every generator has a top-level shorthand (`uniku uuid`) that is equivalent to `
 | `--count` | `-n` | Number of IDs to generate (default: `1`) |
 | `--json` | | Output as a JSON array instead of one ID per line |
 
-Every generator-specific `--timestamp` option accepts a Unix timestamp in milliseconds, or `now`. ULID and TSID preserve millisecond precision. KSUID, ObjectID, and XID store whole seconds, so they discard any sub-second remainder from the millisecond input.
+Every generator-specific `--timestamp` option accepts a Unix timestamp in milliseconds, or `now`. UUID v7, ULID, and TSID preserve millisecond precision. KSUID, ObjectID, and XID store whole seconds, so they discard any sub-second remainder from the millisecond input. A generator with no `--timestamp` option is non-deterministic, so `--count` above `1` is rejected only where the output would repeat: UUID v5, UUID v8, and Sqids.
 
 ### uuid
 
-Generate UUIDs (v4, v5, or v7).
+Generate UUIDs (v4, v5, v7, or v8).
 
 ```sh
 uniku uuid
@@ -89,20 +89,34 @@ uniku uuid
 uniku uuid -v 7
 # 018e5e5c-7c8a-7000-8000-000000000000
 
+uniku uuid -v 7 --timestamp 1720000000000 --counter 42
+# a UUID v7 for a fixed instant and sequence
+
 uniku uuid -v 5 --namespace dns --name www.example.com
 # 2ed6657d-e927-568b-95e1-2665a8aea6a2
+
+uniku uuid -v 8 --payload 0123456789abcdef0123456789abcdef
+# a UUID v8 carrying those 16 bytes
 
 uniku uuid -n 5 --json
 ```
 
 | Option | Alias | Description |
 | --- | --- | --- |
-| `--uuid-version` | `-v` | UUID version: `4`, `5`, or `7` (default: `4`) |
+| `--uuid-version` | `-v` | UUID version: `4`, `5`, `7`, or `8` (default: `4`) |
 | `--name` | | Name to derive a UUID v5 from, hashed as UTF-8 (requires `-v 5`) |
 | `--namespace` | | UUID v5 namespace: `dns`, `url`, `oid`, `x500` (case-insensitive), or any UUID string (requires `-v 5`) |
+| `--payload` | | 16 bytes to encode, as hex or base64 (requires `-v 8`) |
+| `--payload-encoding` | | How `--payload` is encoded: `hex` or `base64` (default: `hex`) |
+| `--timestamp` | | Unix timestamp in milliseconds, or `now` (requires `-v 7`) |
+| `--counter` | | Unsigned 32-bit counter (requires `-v 7`) |
 | `--lowercase` | | Output in lowercase |
 
-UUID v5 is name-based: the same `--name` and `--namespace` always produce the same ID. With `-v 5`, both `--name` and `--namespace` are required and `--count` cannot exceed `1`. Passing `--name` or `--namespace` with `-v 4` or `-v 7` is an error, as is a `--namespace` that is neither an alias nor a well-formed UUID.
+UUID v5 is name-based: the same `--name` and `--namespace` always produce the same ID. With `-v 5`, both `--name` and `--namespace` are required and `--count` cannot exceed `1`. Passing `--name` or `--namespace` with any other version is an error, as is a `--namespace` that is neither an alias nor a well-formed UUID.
+
+UUID v8 encodes a payload your application supplies, replacing the version and variant bits with RFC 9562 values and preserving the other 122. Pass exactly 16 bytes, as 32 hex characters or 24 base64 characters. It is deterministic, so `--count` cannot exceed `1`. A payload of the wrong length exits with the library's `BYTES_INVALID_LENGTH` code.
+
+The `--timestamp` and `--counter` options apply to UUID v7 only. Together they pin the time and sequence fields, leaving the random tail free.
 
 ### ulid
 
@@ -112,8 +126,8 @@ Generate ULIDs.
 uniku ulid
 # 01HW9T2W9W9YJ3JZ1H4P4M2T8Q
 
-uniku ulid -n 10 --monotonic --json
-# 10 strictly ordered ULIDs, as a JSON array
+uniku ulid -n 10 --json
+# 10 ULIDs, ordered by generation within each millisecond
 
 uniku ulid --timestamp 1720000000000
 # a ULID for a fixed Unix timestamp (ms)
@@ -121,9 +135,10 @@ uniku ulid --timestamp 1720000000000
 
 | Option | Description |
 | --- | --- |
-| `--monotonic` | Generate monotonically increasing ULIDs |
 | `--timestamp` | Unix timestamp in milliseconds, or `now` |
 | `--lowercase` | Output in lowercase |
+
+ULIDs are always monotonic within a millisecond, so there is no flag to enable it.
 
 ### typeid
 
@@ -200,11 +215,15 @@ uniku objectid
 
 uniku objectid --timestamp 1720000000000
 # an ObjectID for a fixed Unix timestamp (ms)
+
+uniku objectid --timestamp 1720000000000 --counter 0
+# an ObjectID with a fixed counter
 ```
 
 | Option | Description |
 | --- | --- |
 | `--timestamp` | Unix timestamp in milliseconds, or `now` |
+| `--counter` | Counter, 0 to 16777215 |
 
 ### xid
 
@@ -215,11 +234,15 @@ uniku xid
 
 uniku xid --timestamp 1720000000000
 # an XID for a fixed Unix timestamp (ms)
+
+uniku xid --timestamp 1720000000000 --counter 0
+# an XID with a fixed counter
 ```
 
 | Option | Description |
 | --- | --- |
 | `--timestamp` | Unix timestamp in milliseconds, or `now` |
+| `--counter` | Counter, 0 to 16777215 |
 
 ### tsid
 
@@ -234,13 +257,52 @@ uniku tsid --timestamp 1720000000000
 
 uniku tsid --node 42 --node-bits 10
 # a TSID for a fixed node ID
+
+uniku tsid --timestamp 1720000000000 --node 1 --counter 5 -n 3
+# 3 TSIDs whose counters start at 5 and step by one
+
+uniku tsid --epoch 1600000000000 --timestamp 1720000000000
+# a TSID measured from a custom epoch
 ```
 
 | Option | Description |
 | --- | --- |
 | `--timestamp` | Unix timestamp in milliseconds, or `now` |
+| `--epoch` | Custom epoch in Unix milliseconds (default: `1577836800000`) |
 | `--node` | Node ID (`0` to `2^node-bits - 1`) |
 | `--node-bits` | Bits allocated to the node ID, 0-20 (default: `10`) |
+| `--counter` | Counter, 0 to `2^(22 - node-bits) - 1` |
+
+With a fixed `--timestamp`, `--counter` is where the batch starts, and the embedded millisecond advances when the counter fills its range. A counter that does not fit the range is an error rather than a silent roll-over.
+
+### sqid
+
+Encode a sequence of non-negative integers as a Sqid: a short string that decodes back to the same numbers.
+
+```sh
+uniku sqid 1 2 3
+# 86Rf07
+
+uniku sqid 42 --min-length 10 --alphabet abcdef
+# dbefacefbd
+
+uniku sqid 1 53 --language en
+# a Sqid that avoids English profanity
+```
+
+| Option | Description |
+| --- | --- |
+| `--alphabet` | Custom alphabet of at least 3 unique ASCII characters (default: `abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789`) |
+| `--min-length` | Minimum ID length, 0-255 (default: `0`) |
+| `--language` | Profanity language to avoid, repeatable: `ar`, `de`, `en`, `es`, `fr`, `hi`, `it`, `ja`, `ko`, `pt`, `ru`, `zh` |
+
+The numbers are positional, so `uniku sqid 1 2 3` encodes the same sequence as `sqid([1, 2, 3])` from the library. Each `--language` adds the word list that `@2toad/profanity` publishes for that language to the blocklist, and repeating the flag combines them. The package is only loaded when at least one `--language` is given.
+
+Sqids only matches words that its alphabet can spell, so the non-Latin lists (`ar`, `hi`, `ja`, `ko`, `ru`, `zh`) contribute only the Latin entries they contain. A non-Latin `--language` warns on stderr, because its list can contribute nothing at all.
+
+Sqids are deterministic: the same numbers and options always produce the same string, so `--count` above `1` is rejected instead of repeating one ID. The shared `--count` and `--json` options work as they do for every other generator.
+
+A Sqid is not self-describing. `uniku validate --type sqid` and `uniku inspect --type sqid` accept `--alphabet` and `--min-length` so they can apply the same encoder configuration that produced the ID, and `inspect` reports the numbers it decodes. Auto-detection never guesses `sqid`, because any run of the alphabet could be one.
 
 ## Inspect
 
@@ -255,7 +317,7 @@ uniku inspect --json 018e5e5c-7c8a-7000-8000-000000000000
 uniku inspect -- --tricky-id
 ```
 
-The type is auto-detected unless `--type` is given. For time-ordered IDs (UUID v7, ULID, TypeID, KSUID, ObjectID, XID, TSID), inspect extracts the embedded timestamp. A TypeID that wraps another UUID version, such as one built with `typeid.fromUuid()` from a UUID v5, reports its version and no timestamp. Auto-detection treats a prefixless TypeID as a ULID unless it wraps a UUID v7. Random-only IDs (UUID v4, CUID v2, Nanoid) and name-based UUID v5 IDs report that no decodable metadata is available. Timestamp precision matches each generator: UUID v7, ULID, and TSID are millisecond-precision; KSUID, ObjectID, and XID are second-precision.
+The type is auto-detected unless `--type` is given. For time-ordered IDs (UUID v7, ULID, TypeID, KSUID, ObjectID, XID, TSID), inspect extracts the embedded timestamp. A TypeID that wraps another UUID version, such as one built with `typeid.fromUuid()` from a UUID v5, reports its version and no timestamp. Auto-detection treats a prefixless TypeID as a ULID unless it wraps a UUID v7. Random-only IDs (UUID v4 and v8, CUID v2, Nanoid) and name-based UUID v5 IDs report that no decodable metadata is available. Timestamp precision matches each generator: UUID v7, ULID, and TSID are millisecond-precision; KSUID, ObjectID, and XID are second-precision. A Sqid reports the numbers it decodes, and only with an explicit `--type sqid`.
 
 An explicit `--type` still validates the ID. Malformed input exits with code 1,
 leaves stdout empty, and writes the error to stderr. With `--json`, that error
@@ -263,7 +325,9 @@ is a JSON object with an `error` message and a `code` such as `INVALID_ID`.
 
 | Option | Description |
 | --- | --- |
-| `--type` | ID type: `uuid`, `ulid`, `typeid`, `nanoid`, `cuid`, `ksuid`, `objectid`, `xid`, `tsid` (auto-detected if omitted) |
+| `--type` | ID type: `uuid`, `ulid`, `typeid`, `nanoid`, `cuid`, `ksuid`, `objectid`, `xid`, `tsid`, `sqid` (auto-detected if omitted) |
+| `--alphabet` | Sqid alphabet that produced the ID (used with `--type sqid`) |
+| `--min-length` | Sqid minimum length that produced the ID (used with `--type sqid`) |
 | `--json` | Output as JSON |
 
 ## Validate
@@ -284,8 +348,12 @@ uniku validate --quiet 018e5e5c-7c8a-7000-8000-000000000000
 | Option | Description |
 | --- | --- |
 | `--type` | Expected ID type (auto-detected if omitted) |
+| `--alphabet` | Sqid alphabet to validate against (used with `--type sqid`) |
+| `--min-length` | Sqid minimum length to validate against (used with `--type sqid`) |
 | `--stdin` | Read IDs from stdin (one per line) |
 | `--quiet` | No output, exit code only (`0` valid, `2` invalid) |
 | `--json` | Output as JSON |
+
+A Sqid validates only against the alphabet and minimum length that produced it, so pass both when you used them to generate the ID.
 
 Use `--json` whenever the output feeds another program. The CLI and library publish independently: a library `1.0.0` release does not imply a CLI `1.0.0` release at the same time.
