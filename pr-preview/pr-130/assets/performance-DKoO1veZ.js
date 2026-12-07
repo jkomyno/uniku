@@ -104,6 +104,10 @@ records the mean time per call. The fastest rows take tens of nanoseconds per
 call, close to the timer's resolution, so timing one call at a time would mostly
 measure the timer and the harness.
 
+The Sqids compatibility rows use the same 560-word blocklist from \`sqids@0.3.0\`
+in both implementations. They reuse the configured encoders across iterations.
+Encoding and canonical validation include blocklist matching.
+
 \`bench-results.ts\` carries the statistics:
 
 * Dispersion uses the median absolute deviation scaled by 1.4826 rather than a
@@ -234,7 +238,9 @@ comes from the pull request. It also reports cold starts for the head build.`},{
 as it ships. Each sample times a batch of calls sized to last about 50 µs and
 records the mean time per call. The fastest rows take tens of nanoseconds per
 call, close to the timer's resolution, so timing one call at a time would mostly
-measure the timer and the harness.`},{heading:`methodology`,content:"`bench-results.ts` carries the statistics:"},{heading:`methodology`,content:`Dispersion uses the median absolute deviation scaled by 1.4826 rather than a
+measure the timer and the harness.`},{heading:`methodology`,content:`The Sqids compatibility rows use the same 560-word blocklist from \`sqids@0.3.0\`
+in both implementations. They reuse the configured encoders across iterations.
+Encoding and canonical validation include blocklist matching.`},{heading:`methodology`,content:"`bench-results.ts` carries the statistics:"},{heading:`methodology`,content:`Dispersion uses the median absolute deviation scaled by 1.4826 rather than a
 standard deviation, so one noisy runner does not dominate.`},{heading:`methodology`,content:"`withinActionRme` describes spread across repetitions in one CI action, and\n`crossActionRme` describes spread across historical actions."},{heading:`methodology`,content:"A regression must exceed `max(configured threshold, 2 × combined dispersion)`\nbefore it is reported, and reference-side rows never gate a change."},{heading:`methodology`,content:"`bench-summary` prints the combined dispersion for the ratio as a `Spread`\ncolumn, and labels a row `parity (within spread)` when its deviation from 1× is\nsmaller than that spread."},{heading:`methodology`,content:`Shared-runner benchmarks stay directional. They report possible regressions
 instead of blocking a release, and the deterministic build, type, test,
 packed-package, runtime, and bundle checks are the actual gates.`},{heading:`methodology`,content:`Recorded results live in the CI run,
@@ -316,6 +322,9 @@ as it ships. Each sample times a batch of calls sized to last about 50 µs and
 records the mean time per call. The fastest rows take tens of nanoseconds per
 call, close to the timer's resolution, so timing one call at a time would mostly
 measure the timer and the harness.`}),`
+`,(0,n.jsxs)(t.p,{children:[`The Sqids compatibility rows use the same 560-word blocklist from `,(0,n.jsx)(t.code,{children:`sqids@0.3.0`}),`
+in both implementations. They reuse the configured encoders across iterations.
+Encoding and canonical validation include blocklist matching.`]}),`
 `,(0,n.jsxs)(t.p,{children:[(0,n.jsx)(t.code,{children:`bench-results.ts`}),` carries the statistics:`]}),`
 `,(0,n.jsxs)(t.ul,{children:[`
 `,(0,n.jsx)(t.li,{children:`Dispersion uses the median absolute deviation scaled by 1.4826 rather than a
