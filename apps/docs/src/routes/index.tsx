@@ -15,10 +15,10 @@ function Home() {
       <main className="landing-shell">
         <section className="landing-hero">
           <div className="hero-copy">
-            <p className="eyebrow">Eleven type-safe strategies. One API.</p>
+            <p className="eyebrow">Twelve type-safe strategies. One API.</p>
             <h1>One install. Every ID strategy.</h1>
             <p className="hero-summary">
-              <code>uniku</code> puts UUID v4/v5/v7, ULID, TypeID, CUID v2, Nanoid, KSUID, ObjectID, XID, and TSID
+              <code>uniku</code> puts UUID v4/v5/v7/v8, ULID, TypeID, CUID v2, Nanoid, KSUID, ObjectID, XID, and TSID
               behind one consistent API. Each generator has a direct entry point, with published compatibility and
               performance measurements.
             </p>
@@ -68,7 +68,7 @@ function Home() {
           </article>
           <article>
             <Box aria-hidden="true" size={20} />
-            <h2>Eleven strategies, one type-safe API</h2>
+            <h2>Twelve strategies, one type-safe API</h2>
             <p>Each direct entry point exposes a callable generator with matching typed helpers.</p>
           </article>
           <article>

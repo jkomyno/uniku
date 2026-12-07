@@ -10,6 +10,7 @@ import { ulid } from 'uniku/ulid'
 import { uuidv4 } from 'uniku/uuid/v4'
 import { uuidv5 } from 'uniku/uuid/v5'
 import { uuidv7 } from 'uniku/uuid/v7'
+import { uuidv8 } from 'uniku/uuid/v8'
 import { xid } from 'uniku/xid'
 
 const status = document.querySelector<HTMLElement>('#status')
@@ -28,6 +29,10 @@ try {
   }
   if (uuidv5.namespace(uuidv5.URL)('日本語🦄') !== 'd2cdb36d-613b-5f03-a81c-eaa948daae54') {
     throw new Error('UUID v5 did not hash a non-ASCII name as UTF-8.')
+  }
+  const v8Payload = uuidv8.toBytes('5c146b14-3c52-4afd-938a-375d0df1fbf6')
+  if (uuidv8(v8Payload) !== '5c146b14-3c52-8afd-938a-375d0df1fbf6') {
+    throw new Error('UUID v8 did not reproduce the RFC 9562 Appendix B.2 test vector.')
   }
   if (typeof tsid() !== 'bigint') {
     throw new Error('TSID did not return a bigint.')

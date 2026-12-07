@@ -21,6 +21,10 @@ const publicApiFamilies: readonly PublicApiFamily[] = [
     generators: ['uuid-v5'],
   },
   {
+    callStyle: '16-byte payload',
+    generators: ['uuid-v8'],
+  },
+  {
     callStyle: 'Prefix-first callable',
     generators: ['typeid'],
   },

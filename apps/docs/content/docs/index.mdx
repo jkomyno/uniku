@@ -1,17 +1,17 @@
 ---
 title: Start here
-description: Eleven type-safe ID strategies behind one API, with measured performance and independent entry points.
+description: Twelve type-safe ID strategies behind one API, with measured performance and independent entry points.
 icon: Sparkles
 ---
 
 import { ArrowRightLeft, Blocks, Gauge, PackageOpen, ScanLine, Terminal } from 'lucide-react'
 
-<code>uniku</code> collects eleven ID generation strategies behind one consistent, type-safe API: UUID v4/v5/v7, ULID, TypeID, Nanoid, CUID v2, KSUID, ObjectID, XID, and TSID. Published benchmarks compare generation speed with dedicated npm alternatives for each format. Each strategy still has its own entry point, so your application ships only the code it imports.
+<code>uniku</code> collects twelve ID strategies in one package. Choose from UUID v4/v5/v7/v8, ULID, TypeID, Nanoid, CUID v2, KSUID, ObjectID, XID, and TSID. Each strategy has its own entry point, so your application ships only the code it imports.
 
 <Cards>
   <Card title="Install uniku" href="/docs/getting-started" description="Generate your first ID in one import." icon={<PackageOpen />} />
-  <Card title="Compare eleven strategies" href="/docs/guides/choosing-an-id" description="Choose a format by the job it needs to do." icon={<ScanLine />} />
-  <Card title="See the benchmarks" href="/docs/guides/performance" description="Compare every generator with its dedicated npm alternative." icon={<Gauge />} />
+  <Card title="Compare twelve strategies" href="/docs/guides/choosing-an-id" description="Choose a format by the job it needs to do." icon={<ScanLine />} />
+  <Card title="See the benchmarks" href="/docs/guides/performance" description="Compare generation speed and bundle size." icon={<Gauge />} />
   <Card title="Browse integrations" href="/docs/guides/integrations" description="Start with runnable Hono, Drizzle, and Effect examples." icon={<Blocks />} />
   <Card title="Use the CLI" href="/docs/cli" description="Generate, inspect, and validate without writing a script." icon={<Terminal />} />
   <Card title="Migrate to uniku" href="/docs/migration/from-other-libraries" description="Move from a familiar ID package without changing stored identifiers." icon={<ArrowRightLeft />} />
@@ -22,5 +22,5 @@ import { ArrowRightLeft, Blocks, Gauge, PackageOpen, ScanLine, Terminal } from '
 Every generator import returns a callable function with precise TypeScript signatures and the helpers that make sense for its format, such as `isValid()`, `toBytes()`, `fromBytes()`, or `timestamp()`. The library is ESM-only, built on web standards, and tested end to end across Node.js, Bun, Deno, browsers, and Cloudflare Workers. The [stability contract](https://github.com/jkomyno/uniku/blob/main/docs/STABILITY.md) defines the entry points, validation boundaries, and runtime support policy that take effect with `uniku@1.0.0`.
 
 <Callout type="info" title="A CLI companion is available">
-  Install <code>@uniku/cli</code> when you need an ID in a terminal, migration, or shell pipeline. It shares the library's formats but has its own release lifecycle.
+  Install <code>@uniku/cli</code> when you need an ID in a terminal, migration, or shell pipeline. The CLI has its own supported formats and release lifecycle.
 </Callout>

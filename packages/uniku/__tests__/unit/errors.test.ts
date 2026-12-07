@@ -72,7 +72,7 @@ const EXPECTED_ERROR_METADATA = [
     classes: ['ParseError'],
     strategies: ['uuid', 'ulid', 'typeid', 'ksuid', 'objectid', 'tsid', 'xid'],
   },
-  { code: 'INVALID_FORMAT', classes: ['ParseError'], strategies: ['uuid', 'typeid'] },
+  { code: 'INVALID_FORMAT', classes: ['InvalidInputError', 'ParseError'], strategies: ['uuid', 'typeid'] },
   { code: 'NON_CANONICAL', classes: ['ParseError'], strategies: ['xid'] },
   {
     code: 'VALUE_OUT_OF_RANGE',

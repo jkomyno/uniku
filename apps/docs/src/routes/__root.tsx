@@ -12,10 +12,10 @@ export const Route = createRootRoute({
       { content: 'width=device-width, initial-scale=1', name: 'viewport' },
       {
         content:
-          'Eleven type-safe ID strategies behind one consistent API, with independent entry points and published performance measurements.',
+          'Twelve type-safe ID strategies behind one consistent API, with independent entry points and published performance measurements.',
         name: 'description',
       },
-      { title: 'uniku: eleven type-safe ID strategies' },
+      { title: 'uniku: twelve type-safe ID strategies' },
     ],
   }),
 })

@@ -4,6 +4,7 @@ const INVOKE = {
   'uuid/v4': (module) => module.uuidv4(),
   'uuid/v5': (module) => module.uuidv5('www.example.com', module.uuidv5.DNS),
   'uuid/v7': (module) => module.uuidv7(),
+  'uuid/v8': (module) => module.uuidv8(new Uint8Array(16)),
   ulid: (module) => module.ulid(),
   typeid: (module) => module.typeid('benchmark'),
   cuid2: (module) => module.cuid2(),

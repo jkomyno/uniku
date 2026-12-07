@@ -14,6 +14,7 @@ import { ulid } from 'uniku/ulid'
 import { uuidv4 } from 'uniku/uuid/v4'
 import { uuidv5 } from 'uniku/uuid/v5'
 import { uuidv7 } from 'uniku/uuid/v7'
+import { uuidv8 } from 'uniku/uuid/v8'
 import { xid } from 'uniku/xid'
 
 const app = new Hono()
@@ -259,6 +260,13 @@ app.get('/uuid-v7/monotonic', (c) => {
   } catch (error) {
     return c.json({ success: false, error: String(error) }, 500)
   }
+})
+
+app.get('/uuid-v8/vector', (c) => {
+  const payload = uuidv8.toBytes('5c146b14-3c52-4afd-938a-375d0df1fbf6')
+  const buf = new Uint8Array(20)
+  uuidv8(payload, buf, 4)
+  return c.json({ id: uuidv8(payload), fromBuffer: uuidv8.fromBytes(buf.subarray(4)) })
 })
 
 // ============================================================================

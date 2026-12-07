@@ -135,6 +135,30 @@ const generators: GeneratorDefinition[] = [
   },
   {
     examples: {
+      uuidv8: {
+        input: 'uuidv8(Uint8Array.of(92, 20, 107, 20, 60, 82, 74, 253, 147, 138, 55, 93, 13, 241, 251, 246))',
+        output: "'5c146b14-3c52-8afd-938a-375d0df1fbf6'",
+      },
+      toBytes: {
+        input: "uuidv8.toBytes('5c146b14-3c52-8afd-938a-375d0df1fbf6')",
+        output: 'Uint8Array [92, 20, 107, 20, 60, 82, 138, 253, 147, 138, 55, 93, 13, 241, 251, 246]',
+      },
+      fromBytes: {
+        input:
+          'uuidv8.fromBytes(Uint8Array.of(92, 20, 107, 20, 60, 82, 138, 253, 147, 138, 55, 93, 13, 241, 251, 246))',
+        output: "'5c146b14-3c52-8afd-938a-375d0df1fbf6'",
+      },
+      isValid: { input: "uuidv8.isValid('5c146b14-3c52-8afd-938a-375d0df1fbf6')", output: 'true' },
+      NIL: { input: 'uuidv8.NIL', output: "'00000000-0000-0000-0000-000000000000'" },
+      MAX: { input: 'uuidv8.MAX', output: "'ffffffff-ffff-ffff-ffff-ffffffffffff'" },
+    },
+    id: 'uuid-v8',
+    exportName: 'uuidv8',
+    sourcePath: 'packages/uniku/src/uuid/v8.ts',
+    typeName: 'UuidV8',
+  },
+  {
+    examples: {
       ulid: {
         input: 'ulid()',
         output: "'01KXBK40T3EQW5BGTMQRX89PTA'",

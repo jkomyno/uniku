@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install eleven type-safe ID strategies, then import only the generator your application needs.
+description: Install twelve type-safe ID strategies, then import only the generator your application needs.
 icon: PackageOpen
 ---
 
@@ -87,7 +87,7 @@ const max = uuidv7.MAX
 
 You do not import `toBytes()` or `timestamp()` separately. They stay attached to `uuidv7` and grouped with that strategy.
 
-Every generator value exposes `isValid()`. The remaining API matches the strategy. Time-ordered formats expose `timestamp()`. Formats with a canonical binary representation expose `toBytes()` and `fromBytes()`. CUID v2 and Nanoid expose a smaller API because they have no canonical byte representation. UUID v5 is the one generator that takes an input: it derives the same ID from the same name and namespace, and adds `namespace()` plus the RFC 9562 namespace constants.
+Every generator value exposes `isValid()`. The remaining API matches the strategy. Time-ordered formats expose `timestamp()`. Formats with a canonical binary representation expose `toBytes()` and `fromBytes()`. CUID v2 and Nanoid expose a smaller API because they have no canonical byte representation. UUID v5 derives an ID from a name and namespace. UUID v8 encodes a 16-byte payload that your application supplies.
 
 Each [generator reference](/docs/reference/entry-points) lists the exact call signatures, methods, constants, and overloads available from its imported value.
 
@@ -100,6 +100,7 @@ Each format is independently importable and tree-shakeable. Install one package,
 | UUID v4 | `uniku/uuid/v4` | `uuidv4()` | `string` |
 | UUID v5 | `uniku/uuid/v5` | `uuidv5(name, namespace)` | `string` |
 | UUID v7 | `uniku/uuid/v7` | `uuidv7()` | `string` |
+| UUID v8 | `uniku/uuid/v8` | `uuidv8(payload)` | `string` |
 | ULID | `uniku/ulid` | `ulid()` | `string` |
 | TypeID | `uniku/typeid` | `typeid('user')` | `string` |
 | CUID v2 | `uniku/cuid/v2` | `cuidv2()` | `string` |

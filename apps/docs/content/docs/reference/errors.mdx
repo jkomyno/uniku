@@ -77,7 +77,7 @@ The following codes form the v1 public contract:
 | `BUFFER_OUT_OF_BOUNDS` | `BufferError` | `uuid`, `ulid`, `typeid`, `ksuid`, `objectid`, `tsid`, `xid` | A destination buffer offset or range cannot contain the encoded ID. |
 | `INVALID_CHAR` | `ParseError` | `uuid`, `ulid`, `typeid`, `ksuid`, `objectid`, `tsid`, `xid` | An ID string contains a character outside the format's alphabet. |
 | `INVALID_LENGTH` | `ParseError` | `uuid`, `ulid`, `typeid`, `ksuid`, `objectid`, `tsid`, `xid` | An ID string does not have the format's canonical length. |
-| `INVALID_FORMAT` | `ParseError` | `uuid`, `typeid` | An ID string violates structural rules beyond its characters or length. |
+| `INVALID_FORMAT` | `InvalidInputError`, `ParseError` | `uuid`, `typeid` | A UUID v8 payload has the wrong type, or an ID string violates its structural rules. |
 | `NON_CANONICAL` | `ParseError` | `xid` | An XID string has non-zero trailing bits and is not canonically encoded. |
 | `VALUE_OUT_OF_RANGE` | `InvalidInputError`, `ParseError` | `typeid`, `ksuid`, `tsid` | A parsed or supplied value exceeds the format's numeric range. |
 

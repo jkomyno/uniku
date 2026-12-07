@@ -16,6 +16,7 @@ import { ulid } from 'uniku/ulid'
 import { uuidv4 } from 'uniku/uuid/v4'
 import { uuidv5 } from 'uniku/uuid/v5'
 import { uuidv7 } from 'uniku/uuid/v7'
+import { uuidv8 } from 'uniku/uuid/v8'
 import { xid } from 'uniku/xid'
 import {
   v4 as npmUuidV4,
@@ -67,6 +68,7 @@ const testIds = {
   unikuObjectid: objectid(),
   unikuTsid: tsid.toString(tsid()),
   unikuXid: xid(),
+  v8: '5c146b14-3c52-8afd-938a-375d0df1fbf6',
   npmV4: npmUuidV4(),
   npmV5: npmUuidV5(V5_NAME, npmUuidV5.DNS),
   npmV7: npmUuidV7(),
@@ -112,6 +114,10 @@ describe('Validation', () => {
   row('UUID v7', {
     uniku: () => uuidv7.isValid(testIds.npmV7),
     npm: () => uuidValidate(testIds.unikuV7) && uuidVersion(testIds.unikuV7) === 7,
+  })
+  row('UUID v8', {
+    uniku: () => uuidv8.isValid(testIds.v8),
+    npm: () => uuidValidate(testIds.v8) && uuidVersion(testIds.v8) === 8,
   })
   row('ULID', { uniku: () => ulid.isValid(testIds.npmUlid), npm: () => npmIsValidUlid(testIds.unikuUlid) })
   row('TypeID', {
