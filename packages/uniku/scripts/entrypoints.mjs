@@ -26,6 +26,7 @@ const ENTRIES = [
   { subpath: './objectid', src: 'src/objectid/objectid.ts' },
   { subpath: './tsid', src: 'src/tsid/tsid.ts' },
   { subpath: './xid', src: 'src/xid/xid.ts' },
+  { subpath: './sqid', src: 'src/sqid/sqid.ts' },
   { subpath: './errors', src: 'src/errors.ts' },
   { subpath: './generators', src: 'src/generators.ts' },
 ]

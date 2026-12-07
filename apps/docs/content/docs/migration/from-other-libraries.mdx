@@ -55,6 +55,21 @@ uniku also exposes `uuidv5.OID` and `uuidv5.X500`, and `uuidv5.namespace(ns)` to
 const id: string = nanoid()
 ```
 
+## From `sqids`
+
+Configure the encoder with `sqid.create()` and call the returned function directly. Keep the same alphabet to decode stored IDs. Use the same minimum length and blocklist to reproduce existing strings. Supply a custom blocklist as an array of strings.
+
+```diff
+- import Sqids from 'sqids'
+- const encoder = new Sqids({ minLength: 10 })
+- const id = encoder.encode([1, 2, 3])
++ import { sqid } from 'uniku/sqid'
++ const encoder = sqid.create({ minLength: 10 })
++ const id = encoder([1, 2, 3])
+```
+
+Read the numbers back with `encoder.decode(id)`. See [Sqids](/docs/reference/sqid) for validation and configuration.
+
 ## From `ulid`
 
 ```diff

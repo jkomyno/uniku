@@ -10,6 +10,7 @@
     "typeid",
     "cuid-v2",
     "nanoid",
+    "sqid",
     "ksuid",
     "objectid",
     "xid",

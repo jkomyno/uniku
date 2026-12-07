@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Install twelve type-safe ID strategies, then import only the generator your application needs.
+description: Install uniku and import the ID format your application needs.
 icon: PackageOpen
 ---
 
@@ -87,7 +87,7 @@ const max = uuidv7.MAX
 
 You do not import `toBytes()` or `timestamp()` separately. They stay attached to `uuidv7` and grouped with that strategy.
 
-Every generator value exposes `isValid()`. The remaining API matches the strategy. Time-ordered formats expose `timestamp()`. Formats with a canonical binary representation expose `toBytes()` and `fromBytes()`. CUID v2 and Nanoid expose a smaller API because they have no canonical byte representation. UUID v5 derives an ID from a name and namespace. UUID v8 encodes a 16-byte payload that your application supplies.
+Every generator exposes `isValid()`. Time-ordered formats expose `timestamp()`. Formats with a canonical binary representation expose `toBytes()` and `fromBytes()`. Sqids takes a numeric tuple and recovers it with `decode()`. UUID v5 derives an ID from a name and namespace. UUID v8 encodes a 16-byte payload that your application supplies.
 
 Each [generator reference](/docs/reference/entry-points) lists the exact call signatures, methods, constants, and overloads available from its imported value.
 
@@ -105,6 +105,7 @@ Each format is independently importable and tree-shakeable. Install one package,
 | TypeID | `uniku/typeid` | `typeid('user')` | `string` |
 | CUID v2 | `uniku/cuid/v2` | `cuidv2()` | `string` |
 | Nanoid | `uniku/nanoid` | `nanoid()` | `string` |
+| Sqids | `uniku/sqid` | `sqid([1, 2, 3])` | `string` |
 | KSUID | `uniku/ksuid` | `ksuid()` | `string` |
 | ObjectID | `uniku/objectid` | `objectid()` | `string` |
 | XID | `uniku/xid` | `xid()` | `string` |
@@ -118,7 +119,7 @@ UUIDs, ULIDs, TypeIDs, KSUIDs, ObjectIDs, XIDs, and TSIDs have a canonical binar
 
 This matters when an ID lives in a binary database column, a compact protocol payload, or a cache key. A UUID, for instance, is 16 bytes instead of its 36-character string form. The helpers also make the string boundary explicit: convert when data leaves your application, preserve bytes where the system already handles bytes.
 
-String-native formats do not pretend otherwise. Nanoid and CUID v2 have no canonical byte encoding, so they expose a smaller API.
+Nanoid and CUID v2 expose strings. Sqids converts between strings and numeric tuples through its own encode and decode operations.
 
 ## Write into a caller-owned buffer
 

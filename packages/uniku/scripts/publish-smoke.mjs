@@ -187,6 +187,11 @@ const assertRuntimeResolution = (tarballPath, tempDir) => {
     if (uuidv8(v8Payload) !== '5c146b14-3c52-8afd-938a-375d0df1fbf6') {
       throw new Error('uniku/uuid/v8 did not reproduce the RFC 9562 Appendix B.2 test vector.');
     }
+
+    const { sqid } = await import('uniku/sqid');
+    if (sqid([1, 2, 3]) !== '86Rf07') {
+      throw new Error('uniku/sqid did not reproduce the Sqids specification test vector.');
+    }
   `
 
   const result = spawnSync('node', ['--conditions=@jkomyno/source', '--input-type=module', '-e', resolutionScript], {

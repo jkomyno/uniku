@@ -6,7 +6,7 @@
 [![Documentation](https://img.shields.io/badge/docs-read-5b5bd6.svg)](https://jkomyno.github.io/uniku/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-Twelve ID strategies behind one consistent, type-safe API. Compare generation speed and bundle cost in our [current CI benchmark](https://jkomyno.github.io/uniku/docs/guides/performance/).
+Thirteen ID strategies with direct imports and typed helpers. Compare generation speed and bundle size in the [CI benchmark](https://jkomyno.github.io/uniku/docs/guides/performance/).
 
 > **uniku** */uˈniːku/*: Maltese for "unique"
 
@@ -22,7 +22,7 @@ const id = uuidv7()
 ## Why `uniku`?
 
 - **Published performance measurements.** Isolated-process benchmarks compare generation speed with dedicated npm alternatives where available.
-- **Twelve strategies, one type-safe API.** UUID v4/v5/v7/v8, ULID, TypeID, CUID v2, Nanoid, KSUID, ObjectID, XID, and TSID each expose a callable generator with matching typed helpers.
+- **Supported formats.** UUID v4/v5/v7/v8, ULID, TypeID, CUID v2, Nanoid, Sqids, KSUID, ObjectID, XID, and TSID.
 - **Portable by default.** Runs on Node.js, Bun, Deno, browsers, edge runtimes, and Cloudflare Workers using `globalThis.crypto`.
 - **Tree-shakeable entry points.** Import only the generator you use; the package root is intentionally not exported.
 - **Useful at system boundaries.** Validate unknown input, convert canonical binary formats to bytes, or write directly into a caller-owned buffer.
@@ -87,6 +87,7 @@ result === destination
 | `typeid` | Prefix-first callable, buffer write, `toBytes()`, `fromBytes()`, `toUuid()`, `fromUuid()`, `timestamp()`, `prefix()`, `suffix()`, `isValid()` |
 | `tsid` | `bigint` primary value, buffer write, `toBytes()`, `fromBytes()`, `toString()`, `fromString()`, `timestamp()`, `isValid()`, `NIL`, `MAX` |
 | `cuid/v2`, `nanoid` | Callable and `isValid()` only |
+| `sqid` | Numeric tuple, `decode()`, `isValid()`, `create()` |
 
 Open the [generator reference](https://jkomyno.github.io/uniku/docs/reference/entry-points/) for complete signatures, options, constants, and examples.
 
@@ -101,6 +102,7 @@ import { ulid } from 'uniku/ulid'
 import { typeid } from 'uniku/typeid'
 import { cuidv2 } from 'uniku/cuid/v2'
 import { nanoid } from 'uniku/nanoid'
+import { sqid } from 'uniku/sqid'
 import { ksuid } from 'uniku/ksuid'
 import { objectid } from 'uniku/objectid'
 import { xid } from 'uniku/xid'
@@ -114,6 +116,7 @@ import { tsid } from 'uniku/tsid'
 | Database primary keys | UUID v7 or ULID | Time-ordered values improve index locality |
 | Public API resources | TypeID | UUID v7 with a readable, domain-specific prefix |
 | Short URLs and invite codes | Nanoid | Compact and URL-safe |
+| Short public strings for existing numeric keys | Sqids | Recover the original numbers from the encoded ID |
 | Values that should resist enumeration | CUID v2 | Non-sequential and secure |
 | MongoDB `_id` compatibility | ObjectID | Matches MongoDB's 12-byte ObjectID format |
 | Go rs/xid compatibility | XID | Matches rs/xid's text and binary representation |
@@ -128,7 +131,7 @@ The [choosing guide](https://jkomyno.github.io/uniku/docs/guides/choosing-an-id/
 
 - [Getting started](https://jkomyno.github.io/uniku/docs/getting-started/): installation, direct imports, validation, and byte helpers
 - [Generator reference](https://jkomyno.github.io/uniku/docs/reference/entry-points/): generated from the public TypeScript signatures and JSDoc
-- [Migration guide](https://jkomyno.github.io/uniku/docs/migration/from-other-libraries/): move from `uuid`, `nanoid`, `ulid`, CUID2, KSUID, BSON, TSID, or XID libraries
+- [Migration guide](https://jkomyno.github.io/uniku/docs/migration/from-other-libraries/) for UUID, Nanoid, Sqids, ULID, CUID2, KSUID, BSON, TSID, and XID libraries
 - [Performance and bundle size](https://jkomyno.github.io/uniku/docs/guides/performance/): benchmark methodology, current measurements, and reproduction commands
 - [Stability contract](https://github.com/jkomyno/uniku/blob/main/docs/STABILITY.md): the entry points and compatibility policy planned for `uniku@1.0.0`
 

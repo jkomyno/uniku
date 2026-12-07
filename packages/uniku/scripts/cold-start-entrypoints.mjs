@@ -14,6 +14,7 @@ const INVOKE = {
   objectid: (module) => module.objectid(),
   tsid: (module) => module.tsid(),
   xid: (module) => module.xid(),
+  sqid: (module) => module.sqid([1, 2, 3]),
 }
 
 const EXCLUDED_ENTRYPOINTS = new Set(['errors', 'generators'])

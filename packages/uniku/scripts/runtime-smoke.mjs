@@ -2,6 +2,7 @@ import { cuid2 } from '../build/cuid2/cuid2.mjs'
 import { ksuid } from '../build/ksuid/ksuid.mjs'
 import { nanoid } from '../build/nanoid/nanoid.mjs'
 import { objectid } from '../build/objectid/objectid.mjs'
+import { sqid } from '../build/sqid/sqid.mjs'
 import { tsid } from '../build/tsid/tsid.mjs'
 import { typeid } from '../build/typeid/typeid.mjs'
 import { ulid } from '../build/ulid/ulid.mjs'
@@ -64,5 +65,10 @@ const v8Id = uuidv8(v8Payload)
 assert(v8Id === '5c146b14-3c52-8afd-938a-375d0df1fbf6', 'uuidv8 should match RFC 9562 Appendix B.2')
 assert(uuidv8.isValid(v8Id), 'uuidv8 should validate its encoded ID')
 
-const coveredCount = generators.length + 3
+const sqidId = sqid([1, 2, 3])
+assert(sqidId === '86Rf07', 'sqid should match the specification test vector')
+assert(sqid.isValid(sqidId), 'sqid should validate its encoded ID')
+assert(sqid.decode(sqidId).join(',') === '1,2,3', 'sqid should decode the specification test vector')
+
+const coveredCount = generators.length + 4
 console.info(`Runtime smoke passed for ${coveredCount} uniku entry points.`)

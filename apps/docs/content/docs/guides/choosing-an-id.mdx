@@ -11,6 +11,7 @@ Different identifiers optimize for different constraints. Start with the boundar
 | Database primary keys | UUID v7 or ULID | Time-ordered values improve index locality. |
 | Public API resources | TypeID | UUID v7 with a readable, domain-specific prefix. |
 | Short URLs and invite codes | Nanoid | Compact and URL-safe. |
+| Short public strings for existing numeric keys | [Sqids](/docs/reference/sqid) | Encode a key or tuple and recover the original numbers when handling the request. |
 | Values that should resist enumeration | CUID v2 | Non-sequential, secure identifier. |
 | MongoDB `_id` compatibility | ObjectID | Matches MongoDB's 12-byte ObjectID format. |
 | Go rs/xid compatibility | XID | Matches rs/xid's compact 12-byte text and binary format. |
@@ -59,9 +60,9 @@ UUID v4 is a poor fit for an InnoDB primary key. Each insert lands at a random p
 
 ## An ID derived from something you already have
 
-Every other generator creates a new value on each call. Sometimes you need the opposite: an ID that is a pure function of an identifier you already hold, such as a session ID issued by a third-party tool. The same input must give the same output in another process, on another machine, or after a reinstall, with no lookup table to keep.
+A service may need an ID derived from a value it already holds, such as a session ID from a third-party tool. UUID v5 derives a UUID from a name and namespace. [Sqids](/docs/reference/sqid) encodes numeric keys for routes that need to recover those keys from the public ID.
 
-UUID v5 does this. It hashes a namespace and a name, so the function is the table:
+Use a fixed namespace to derive UUIDs for sessions from the same tool.
 
 ```ts
 import { uuidv5 } from 'uniku/uuid/v5'

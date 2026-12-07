@@ -65,10 +65,11 @@ The following codes form the v1 public contract:
 | `PROCESS_ID_OUT_OF_RANGE` | `InvalidInputError` | `xid` | An XID process ID is outside its supported range. |
 | `MACHINE_ID_BYTES_TOO_SHORT` | `InvalidInputError` | `xid` | Caller-provided XID machine-ID bytes are too short. |
 | `RANDOM_BYTES_TOO_SHORT` | `InvalidInputError` | `uuid`, `ulid`, `typeid`, `nanoid`, `cuid`, `ksuid`, `objectid` | Caller-provided random bytes cannot satisfy the requested ID. |
-| `LENGTH_OUT_OF_RANGE` | `InvalidInputError` | `nanoid`, `cuid` | A Nanoid or CUID v2 output length is outside its supported range. |
-| `ALPHABET_OUT_OF_RANGE` | `InvalidInputError` | `nanoid` | A Nanoid alphabet has fewer than 2 or more than 256 characters. |
-| `ALPHABET_INVALID_CHAR` | `InvalidInputError` | `nanoid` | A Nanoid alphabet contains a non-printable ASCII character. |
-| `ALPHABET_DUPLICATE` | `InvalidInputError` | `nanoid` | A Nanoid alphabet contains a duplicate character. |
+| `LENGTH_OUT_OF_RANGE` | `InvalidInputError` | `nanoid`, `cuid`, `sqid` | The requested length is outside the format's range. Sqids accepts integer minimum lengths from 0 to 255. |
+| `ALPHABET_OUT_OF_RANGE` | `InvalidInputError` | `nanoid`, `sqid` | Nanoid requires 2 to 256 characters. Sqids requires at least 3. |
+| `ALPHABET_INVALID_CHAR` | `InvalidInputError` | `nanoid`, `sqid` | Nanoid requires printable ASCII. Sqids accepts ASCII. |
+| `ALPHABET_DUPLICATE` | `InvalidInputError` | `nanoid`, `sqid` | An alphabet contains a duplicate character. |
+| `BLOCKLIST_EXHAUSTED` | `InvalidInputError` | `sqid` | Every candidate ID matched the configured blocklist. |
 | `PREFIX_TOO_LONG` | `InvalidInputError` | `typeid` | A TypeID prefix exceeds 63 characters. |
 | `PREFIX_INVALID_CHAR` | `InvalidInputError` | `typeid` | A TypeID prefix contains a character outside `a-z` and `_`. |
 | `PREFIX_INVALID_BOUNDARY` | `InvalidInputError` | `typeid` | A TypeID prefix starts or ends with `_`. |
@@ -77,9 +78,9 @@ The following codes form the v1 public contract:
 | `BUFFER_OUT_OF_BOUNDS` | `BufferError` | `uuid`, `ulid`, `typeid`, `ksuid`, `objectid`, `tsid`, `xid` | A destination buffer offset or range cannot contain the encoded ID. |
 | `INVALID_CHAR` | `ParseError` | `uuid`, `ulid`, `typeid`, `ksuid`, `objectid`, `tsid`, `xid` | An ID string contains a character outside the format's alphabet. |
 | `INVALID_LENGTH` | `ParseError` | `uuid`, `ulid`, `typeid`, `ksuid`, `objectid`, `tsid`, `xid` | An ID string does not have the format's canonical length. |
-| `INVALID_FORMAT` | `InvalidInputError`, `ParseError` | `uuid`, `typeid` | A UUID v8 payload has the wrong type, or an ID string violates its structural rules. |
+| `INVALID_FORMAT` | `InvalidInputError`, `ParseError` | `uuid`, `typeid`, `sqid` | A UUID v8 payload has the wrong type, or an ID string violates its structural rules. Sqids expects an array as input and strings in the blocklist. |
 | `NON_CANONICAL` | `ParseError` | `xid` | An XID string has non-zero trailing bits and is not canonically encoded. |
-| `VALUE_OUT_OF_RANGE` | `InvalidInputError`, `ParseError` | `typeid`, `ksuid`, `tsid` | A parsed or supplied value exceeds the format's numeric range. |
+| `VALUE_OUT_OF_RANGE` | `InvalidInputError`, `ParseError` | `typeid`, `ksuid`, `tsid`, `sqid` | A value falls outside the format's numeric range. Sqids requires non-negative safe integers. |
 
 The same code can be used by more than one error class when the failure meaning is identical. For example, `TIMESTAMP_OUT_OF_RANGE` can describe an invalid generation option or an overflow discovered while parsing.
 
@@ -91,7 +92,7 @@ The same code can be used by more than one error class when the failure meaning 
 import { ID_GENERATORS, type IdGenerator } from 'uniku/generators'
 
 ID_GENERATORS
-// ['uuid', 'ulid', 'typeid', 'nanoid', 'cuid', 'ksuid', 'objectid', 'tsid', 'xid']
+// ['uuid', 'ulid', 'typeid', 'nanoid', 'cuid', 'ksuid', 'objectid', 'tsid', 'xid', 'sqid']
 ```
 
-`IdGenerator` is the union type derived from `ID_GENERATORS`. Tools that enumerate or validate generator kinds, such as `@uniku/cli`'s `--type` flag, should derive from this array instead of hand-copying the union.
+`IdGenerator` is the union type derived from `ID_GENERATORS`. `@uniku/cli` derives its supported subset from the same list.

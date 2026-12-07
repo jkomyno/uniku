@@ -1,10 +1,10 @@
 ---
 title: Entry points
-description: Twelve generator entry points behind one consistent, type-safe API.
+description: Thirteen generator entry points behind one type-safe API.
 icon: Braces
 ---
 
-`uniku` exposes twelve ID generation modules. Each module exports a callable generator with attached helpers. The most common public API looks like this:
+`uniku` exposes thirteen ID modules. Each module exports a callable function with helpers for its format.
 
 ```ts
 import { uuidv7 } from 'uniku/uuid/v7'
@@ -70,6 +70,7 @@ Read the reference for the module you use. Each Public API section is generated 
   <Card title="TypeID" href="/docs/reference/typeid" description="UUID v7 values with readable type prefixes." />
   <Card title="CUID v2" href="/docs/reference/cuid-v2" description="Non-sequential identifiers that resist enumeration." />
   <Card title="Nanoid" href="/docs/reference/nanoid" description="Compact URL-safe identifiers." />
+  <Card title="Sqids" href="/docs/reference/sqid" description="Reversible strings for numeric keys." />
   <Card title="KSUID" href="/docs/reference/ksuid" description="High-entropy, time-ordered identifiers." />
   <Card title="ObjectID" href="/docs/reference/objectid" description="MongoDB-compatible identifiers." />
   <Card title="XID" href="/docs/reference/xid" description="Compact identifiers compatible with rs/xid." />

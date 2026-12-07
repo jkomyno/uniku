@@ -41,6 +41,10 @@ const publicApiFamilies: readonly PublicApiFamily[] = [
     generators: ['cuid-v2', 'nanoid'],
     only: true,
   },
+  {
+    callStyle: 'Numeric tuple',
+    generators: ['sqid'],
+  },
 ]
 
 type PublicApiSurface = {

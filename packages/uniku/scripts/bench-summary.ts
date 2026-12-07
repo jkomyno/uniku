@@ -53,7 +53,7 @@ if (results.files.length === 0) {
 const groups = collectBenchGroups(results)
 
 function parseGroupName(fullName: string): { category: string; name: string } | null {
-  const match = fullName.match(/> (Generation|Validation) > (.+)$/)
+  const match = fullName.match(/> (Generation|Validation|Decoding) > (.+)$/)
   if (!match) return null
   return { category: match[1], name: match[2] }
 }
@@ -140,8 +140,9 @@ function formatSpread(spread: number | undefined): string {
   return spread === undefined ? '—' : `±${spread.toFixed(0)}%`
 }
 
-const generation: Map<string, ComparisonResult> = new Map()
-const validation: Map<string, ComparisonResult> = new Map()
+const comparisons = new Map(
+  ['Generation', 'Validation', 'Decoding'].map((category) => [category, new Map<string, ComparisonResult>()]),
+)
 const internal: Map<string, BenchGroup> = new Map()
 
 for (const group of groups) {
@@ -151,12 +152,7 @@ for (const group of groups) {
     continue
   }
 
-  const comparison = formatComparison(group.benchmarks)
-  if (parsed.category === 'Generation') {
-    generation.set(parsed.name, comparison)
-  } else {
-    validation.set(parsed.name, comparison)
-  }
+  comparisons.get(parsed.category)?.set(parsed.name, formatComparison(group.benchmarks))
 }
 
 // Sort by performance ratio (faster first, then alphabetically)
@@ -166,8 +162,6 @@ const sortByPerformance = (a: [string, ComparisonResult], b: [string, Comparison
   return a[0].localeCompare(b[0])
 }
 
-const generationSorted = [...generation.entries()].sort(sortByPerformance)
-const validationSorted = [...validation.entries()].sort(sortByPerformance)
 const internalSorted = [...internal.entries()].sort(([a], [b]) => a.localeCompare(b))
 
 type TableRow = {
@@ -253,8 +247,10 @@ const toTableRows = (sorted: [string, ComparisonResult][]): TableRow[] =>
     spread: formatSpread(result.spread),
   }))
 
-const generationRows = toTableRows(generationSorted)
-const validationRows = toTableRows(validationSorted)
+const mainSections = [...comparisons].map(([title, entries]) => ({
+  title,
+  rows: toTableRows([...entries].sort(sortByPerformance)),
+}))
 
 const internalRows: InternalTableRow[] = internalSorted.flatMap(([groupName, group]) =>
   [...group.benchmarks]
@@ -267,15 +263,10 @@ const internalRows: InternalTableRow[] = internalSorted.flatMap(([groupName, gro
     })),
 )
 
-if (generationRows.length === 0 && validationRows.length === 0 && internalRows.length === 0) {
+if (mainSections.every(({ rows }) => rows.length === 0) && internalRows.length === 0) {
   console.log('No benchmark results to display.')
   process.exit(0)
 }
-
-const mainSections = [
-  { title: 'Generation', rows: generationRows },
-  { title: 'Validation', rows: validationRows },
-]
 
 if (isCI) {
   // In CI, output raw markdown for GitHub rendering

@@ -15,12 +15,11 @@ function Home() {
       <main className="landing-shell">
         <section className="landing-hero">
           <div className="hero-copy">
-            <p className="eyebrow">Twelve type-safe strategies. One API.</p>
+            <p className="eyebrow">Thirteen type-safe ID strategies</p>
             <h1>One install. Every ID strategy.</h1>
             <p className="hero-summary">
-              <code>uniku</code> puts UUID v4/v5/v7/v8, ULID, TypeID, CUID v2, Nanoid, KSUID, ObjectID, XID, and TSID
-              behind one consistent API. Each generator has a direct entry point, with published compatibility and
-              performance measurements.
+              <code>uniku</code> provides UUID v4/v5/v7/v8, ULID, TypeID, CUID v2, Nanoid, Sqids, KSUID, ObjectID, XID,
+              and TSID. Each format has a direct import and typed helpers.
             </p>
             <div className="hero-actions">
               <Link className="primary-action" to="/docs/$" params={{ _splat: '' }}>
@@ -68,8 +67,8 @@ function Home() {
           </article>
           <article>
             <Box aria-hidden="true" size={20} />
-            <h2>Twelve strategies, one type-safe API</h2>
-            <p>Each direct entry point exposes a callable generator with matching typed helpers.</p>
+            <h2>Direct imports</h2>
+            <p>Import the format your application uses to keep the others out of its bundle.</p>
           </article>
           <article>
             <Globe2 aria-hidden="true" size={20} />

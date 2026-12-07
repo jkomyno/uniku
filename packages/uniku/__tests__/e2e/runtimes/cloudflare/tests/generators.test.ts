@@ -174,6 +174,12 @@ describe('ID generators on Cloudflare Workers', () => {
     })
   })
 
+  it('round-trips the padded Sqids specification vector', async () => {
+    const response = await SELF.fetch('http://localhost/sqid/vector')
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ id: '86Rf07xd4z', numbers: [1, 2, 3], valid: true })
+  })
+
   describe('cuid2 custom length', () => {
     it('generates IDs with custom length', async () => {
       const response = await SELF.fetch('http://localhost/cuid2/generate-custom-length?length=32')

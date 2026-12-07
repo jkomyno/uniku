@@ -1,15 +1,11 @@
-import { ID_GENERATORS, type IdGenerator } from 'uniku/generators'
+import { ID_GENERATORS as LIBRARY_ID_GENERATORS } from 'uniku/generators'
 
-export { ID_GENERATORS }
+export const ID_GENERATORS = LIBRARY_ID_GENERATORS.filter((type) => type !== 'sqid')
 
 /**
- * Supported ID types.
- *
- * Derived from `uniku`'s canonical `ID_GENERATORS` list — the CLI keeps the
- * `IdType` name (it carries no product meaning worth a repo-wide rename) but no
- * longer hand-maintains the union.
+ * ID types supported by the CLI.
  */
-export type IdType = IdGenerator
+export type IdType = (typeof ID_GENERATORS)[number]
 
 /**
  * Result of validating a single ID.

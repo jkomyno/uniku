@@ -1,0 +1,34 @@
+---
+title: Sqids
+description: Encode existing numeric keys into short, reversible IDs.
+icon: Hash
+---
+
+Use Sqids when you already have numeric keys and need a compact string for a URL. The default alphabet produces case-sensitive IDs using letters and digits. Anyone with the alphabet can recover the numbers, so keep sensitive values out of the input. [Sqids FAQ](https://sqids.org/faq)
+
+```ts
+import { sqid } from 'uniku/sqid'
+
+const id = sqid([1, 2, 3]) // '86Rf07'
+sqid.decode(id) // [1, 2, 3]
+```
+
+Each input must be a safe integer from `0` through `Number.MAX_SAFE_INTEGER`. An empty array encodes to `''`. An empty or invalid ID decodes to `[]`.
+
+## Configure an encoder
+
+Create a callable encoder with `sqid.create()` and reuse it for the same configuration. `minLength` pads shorter IDs to the requested length and allows longer IDs when the input needs them. To use a custom alphabet, supply at least three distinct ASCII characters and use that same alphabet when decoding.
+
+```ts
+const publicKey = sqid.create({ minLength: 10 })
+const id = publicKey([1, 2, 3]) // '86Rf07xd4z'
+publicKey.decode(id) // [1, 2, 3]
+```
+
+`blocklist` replaces the default list of words to avoid. Pass `[]` to disable it. The encoder tries a different representation for the same numbers when it encounters a blocked ID. It throws `InvalidInputError` if every candidate is blocked. [Sqids specification](https://github.com/sqids/sqids-spec/blob/49b8ad8ea0725ee79c374ceb098cf100b52b0ec5/src/index.ts)
+
+## Decode existing IDs
+
+Use `decode()` to read IDs created with the same alphabet, including IDs produced before a blocklist change. `isValid()` checks whether the ID matches what the configured encoder would generate today. Changes to padding or the blocklist can change that result for stored IDs. [Sqids FAQ](https://sqids.org/faq)
+
+<ApiReference generator="sqid" />

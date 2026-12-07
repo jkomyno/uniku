@@ -243,6 +243,18 @@ const generators: GeneratorDefinition[] = [
   },
   {
     examples: {
+      sqid: { input: 'sqid([1, 2, 3])', output: "'86Rf07'" },
+      decode: { input: "sqid.decode('86Rf07')", output: '[1, 2, 3]' },
+      isValid: { input: "sqid.isValid('86Rf07')", output: 'true' },
+      create: { input: 'sqid.create({ minLength: 10 })([1, 2, 3])', output: "'86Rf07xd4z'" },
+    },
+    id: 'sqid',
+    exportName: 'sqid',
+    sourcePath: 'packages/uniku/src/sqid/sqid.ts',
+    typeName: 'SqidGenerator',
+  },
+  {
+    examples: {
       ksuid: {
         input: 'ksuid()',
         output: "'3GPXkrDipgmtLBpkbfrWSPz8a4F'",
@@ -447,8 +459,7 @@ function optionFieldsFor(literal: ts.TypeLiteralNode, sourceFile: ts.SourceFile)
   return fields
 }
 
-function optionsFor(program: ts.Program, sourceFile: ts.SourceFile, typeName: string): ApiOptions | undefined {
-  const optionsTypeName = `${typeName}Options`
+function optionsFor(program: ts.Program, sourceFile: ts.SourceFile, optionsTypeName: string): ApiOptions | undefined {
   const resolved = resolveOptionsTypeLiteral(program, sourceFile, optionsTypeName)
   if (!resolved) return undefined
 
@@ -458,6 +469,21 @@ function optionsFor(program: ts.Program, sourceFile: ts.SourceFile, typeName: st
   }
 }
 
+function typeMembers(type: ts.TypeNode, sourceFile: ts.SourceFile): readonly ts.TypeElement[] {
+  if (ts.isTypeLiteralNode(type)) return type.members
+  if (ts.isIntersectionTypeNode(type)) {
+    return type.types.flatMap((part) => {
+      if (ts.isTypeLiteralNode(part)) return [...part.members]
+      if (ts.isTypeReferenceNode(part)) {
+        const alias = findTypeAlias(sourceFile, part.typeName.getText(sourceFile))
+        if (ts.isTypeLiteralNode(alias.type)) return [...alias.type.members]
+      }
+      throw new Error(`Expected a type literal or alias in ${part.getText(sourceFile)}`)
+    })
+  }
+  throw new Error(`Expected a type literal or intersection in ${type.getText(sourceFile)}`)
+}
+
 function membersFor(
   program: ts.Program,
   typeAlias: ts.TypeAliasDeclaration,
@@ -465,18 +491,15 @@ function membersFor(
   examples: Record<string, ApiExample>,
   sourceFile: ts.SourceFile,
 ): ApiMember[] {
-  if (!ts.isTypeLiteralNode(typeAlias.type)) {
-    throw new Error(`${typeAlias.name.text} must be a type literal`)
-  }
-
-  const callSignatures = typeAlias.type.members.filter(ts.isCallSignatureDeclaration)
+  const declarations = typeMembers(typeAlias.type, sourceFile)
+  const callSignatures = declarations.filter(ts.isCallSignatureDeclaration)
   const members: ApiMember[] = []
 
   if (callSignatures.length > 0) {
     members.push({
       example: exampleFor(exportName, examples, typeAlias.name.text),
       name: exportName,
-      options: optionsFor(program, sourceFile, typeAlias.name.text),
+      options: optionsFor(program, sourceFile, `${typeAlias.name.text}Options`),
       signatures: callSignatures.map((member) => ({
         description: jsDocText(member),
         text: callSignature(exportName, member, sourceFile),
@@ -484,12 +507,16 @@ function membersFor(
     })
   }
 
-  for (const member of typeAlias.type.members) {
+  for (const member of declarations) {
     if (!ts.isPropertySignature(member) && !ts.isMethodSignature(member)) continue
     if (!member.name) continue
+    const optionsType = ts.isMethodSignature(member)
+      ? member.parameters.find((parameter) => parameter.name.getText(sourceFile) === 'options')?.type
+      : undefined
     members.push({
       example: exampleFor(member.name.getText(sourceFile), examples, typeAlias.name.text),
       name: member.name.getText(sourceFile),
+      options: optionsType && optionsFor(program, sourceFile, optionsType.getText(sourceFile)),
       signatures: [{ description: jsDocText(member), text: memberSignature(member, sourceFile) }],
     })
   }
