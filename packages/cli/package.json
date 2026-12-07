@@ -44,6 +44,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@2toad/profanity": "^3.3.0",
     "@effect/platform-bun": "4.1.3",
     "effect": "4.1.3",
     "uniku": "workspace:*"

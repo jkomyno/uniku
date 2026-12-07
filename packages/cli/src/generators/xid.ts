@@ -6,13 +6,17 @@ import { CliError, fromUnikuError } from '@/src/domain/errors'
 export type XidGenerateOptions = {
   readonly count: number
   readonly timestamp?: number
+  readonly counter?: number
 }
 
 export function generateXid(options: XidGenerateOptions): Effect.Effect<string[], CliError> {
   return Effect.try({
     try: () => {
       const ids: string[] = []
-      const xidOptions = options.timestamp != null ? { msecs: options.timestamp } : undefined
+      const xidOptions =
+        options.timestamp != null || options.counter != null
+          ? { msecs: options.timestamp, counter: options.counter }
+          : undefined
       for (let i = 0; i < options.count; i++) {
         ids.push(xid(xidOptions))
       }

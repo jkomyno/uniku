@@ -2,12 +2,14 @@ import { cuid2 } from 'uniku/cuid2'
 import { ksuid } from 'uniku/ksuid'
 import { nanoid } from 'uniku/nanoid'
 import { objectid } from 'uniku/objectid'
+import { sqid } from 'uniku/sqid'
 import { tsid } from 'uniku/tsid'
 import { typeid } from 'uniku/typeid'
 import { ulid } from 'uniku/ulid'
 import { uuidv4 } from 'uniku/uuid/v4'
 import { uuidv5 } from 'uniku/uuid/v5'
 import { uuidv7 } from 'uniku/uuid/v7'
+import { uuidv8 } from 'uniku/uuid/v8'
 import { xid } from 'uniku/xid'
 import { describe, expect, it } from 'vitest'
 import { validateAs, validateAutoDetect } from '@/src/validators/validate'
@@ -45,6 +47,14 @@ describe('validateAs', () => {
     expect(result.valid).toBe(true)
     expect(result.type).toBe('uuid')
     expect(result.version).toBe(5)
+  })
+
+  it('validates a valid UUID v8', () => {
+    const id = uuidv8(new Uint8Array(16))
+    const result = validateAs(id, 'uuid')
+    expect(result.valid).toBe(true)
+    expect(result.type).toBe('uuid')
+    expect(result.version).toBe(8)
   })
 
   it('rejects an invalid UUID', () => {
@@ -254,6 +264,33 @@ describe('validateAutoDetect', () => {
     expect(result.type).toBe('cuid')
   })
 
+  it('validates a Sqid against the default encoder', () => {
+    const id = sqid([1, 2, 3])
+    const result = validateAs(id, 'sqid')
+    expect(result.valid).toBe(true)
+    expect(result.type).toBe('sqid')
+  })
+
+  it('rejects a Sqid that the default encoder would not produce', () => {
+    const result = validateAs('86Rf08', 'sqid')
+    expect(result.valid).toBe(false)
+    expect(result.type).toBe('sqid')
+  })
+
+  it('validates a Sqid only under the alphabet that produced it', () => {
+    const alphabet = 'abcdef'
+    const id = sqid.create({ alphabet })([1, 2, 3])
+    expect(validateAs(id, 'sqid', { alphabet }).valid).toBe(true)
+    expect(validateAs(id, 'sqid').valid).toBe(false)
+  })
+
+  it('validates a padded Sqid only under the same minimum length', () => {
+    const minLength = 10
+    const id = sqid.create({ minLength })([1, 2, 3])
+    expect(validateAs(id, 'sqid', { minLength }).valid).toBe(true)
+    expect(validateAs(id, 'sqid').valid).toBe(false)
+  })
+
   it('auto-detects Nanoid', () => {
     const id = nanoid()
     const result = validateAutoDetect(id)
@@ -271,5 +308,18 @@ describe('validateAutoDetect', () => {
   it('returns invalid for empty string', () => {
     const result = validateAutoDetect('')
     expect(result.valid).toBe(false)
+  })
+
+  it('never auto-detects a Sqid', () => {
+    const result = validateAutoDetect(sqid([1, 2, 3]))
+    expect(result.type).not.toBe('sqid')
+  })
+
+  it('auto-detects UUID v8', () => {
+    const id = uuidv8(new Uint8Array(16))
+    const result = validateAutoDetect(id)
+    expect(result.valid).toBe(true)
+    expect(result.type).toBe('uuid')
+    expect(result.version).toBe(8)
   })
 })

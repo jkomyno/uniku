@@ -3,6 +3,7 @@ import { generateCmd$Cuid } from './cuid/generate.cuid.cmd'
 import { generateCmd$Ksuid } from './ksuid/generate.ksuid.cmd'
 import { generateCmd$Nanoid } from './nanoid/generate.nanoid.cmd'
 import { generateCmd$Objectid } from './objectid/generate.objectid.cmd'
+import { generateCmd$Sqid } from './sqid/generate.sqid.cmd'
 import { generateCmd$Tsid } from './tsid/generate.tsid.cmd'
 import { generateCmd$Typeid } from './typeid/generate.typeid.cmd'
 import { generateCmd$Ulid } from './ulid/generate.ulid.cmd'
@@ -19,6 +20,7 @@ export const generateSubcommands = [
   generateCmd$Objectid,
   generateCmd$Xid,
   generateCmd$Tsid,
+  generateCmd$Sqid,
 ] as const
 
 export const generateCmd = Command.make('generate').pipe(

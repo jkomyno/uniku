@@ -123,6 +123,9 @@ function formatInspectHuman(result: InspectResult): string {
   if (result.random) {
     lines.push(`Random:    ${result.random}`)
   }
+  if (result.numbers) {
+    lines.push(`Numbers:   ${result.numbers.join(', ')}`)
+  }
   if (result.note) {
     lines.push(`Note: ${result.note}`)
   }

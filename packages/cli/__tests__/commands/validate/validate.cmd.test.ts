@@ -2,6 +2,7 @@ import { describe, expect, layer } from '@effect/vitest'
 import { assertInstanceOf } from '@effect/vitest/utils'
 import * as Effect from 'effect/Effect'
 import { objectid } from 'uniku/objectid'
+import { sqid } from 'uniku/sqid'
 import { tsid } from 'uniku/tsid'
 import { typeid } from 'uniku/typeid'
 import { ulid } from 'uniku/ulid'
@@ -309,6 +310,63 @@ describe('CLI: uniku validate --stdin', () => {
         const result = yield* cli(['validate', '--stdin']).pipe(Effect.flip)
         assertInstanceOf(result, CliError)
         expect(result.code).toBe('NO_INPUT')
+      }),
+    )
+  })
+
+  layer(TestLive())((it) => {
+    it.effect('[Given] a default-alphabet Sqid [Then] validates as sqid', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli(['validate', '--type', 'sqid', sqid([1, 2, 3]), '--json'])
+        const output = yield* MockOutput.getStdout
+        expect(JSON.parse(output[0])).toMatchObject({ valid: true, type: 'sqid' })
+      }),
+    )
+
+    it.effect('[Given] a mutated Sqid [Then] fails with exit code 2', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        const error = yield* cli(['validate', '--type', 'sqid', '86Rf08']).pipe(Effect.flip)
+        assertInstanceOf(error, ValidationFailedError)
+      }),
+    )
+
+    it.effect('[Given] a Sqid and its alphabet [Then] validates only with that alphabet', () =>
+      Effect.gen(function* () {
+        const alphabet = 'abcdef'
+        const id = sqid.create({ alphabet })([1, 2, 3])
+
+        yield* MockOutput.reset
+        yield* cli(['validate', '--type', 'sqid', '--alphabet', alphabet, id, '--json'])
+        expect(JSON.parse((yield* MockOutput.getStdout)[0])).toMatchObject({ valid: true })
+
+        yield* MockOutput.reset
+        const error = yield* cli(['validate', '--type', 'sqid', id]).pipe(Effect.flip)
+        assertInstanceOf(error, ValidationFailedError)
+      }),
+    )
+
+    it.effect('[Given] a padded Sqid and --min-length [Then] both must match', () =>
+      Effect.gen(function* () {
+        const minLength = 10
+        const id = sqid.create({ minLength })([1, 2, 3])
+
+        yield* MockOutput.reset
+        yield* cli(['validate', '--type', 'sqid', '--min-length', String(minLength), id, '--json'])
+        expect(JSON.parse((yield* MockOutput.getStdout)[0])).toMatchObject({ valid: true })
+
+        yield* MockOutput.reset
+        const error = yield* cli(['validate', '--type', 'sqid', id]).pipe(Effect.flip)
+        assertInstanceOf(error, ValidationFailedError)
+      }),
+    )
+
+    it.effect('[Given] a bad --alphabet [Then] reports the library code once, not a defect', () =>
+      Effect.gen(function* () {
+        const error = yield* cli(['validate', '--type', 'sqid', '86Rf07', '--alphabet', 'ab']).pipe(Effect.flip)
+        assertInstanceOf(error, CliError)
+        expect(error.code).toBe('ALPHABET_OUT_OF_RANGE')
       }),
     )
   })

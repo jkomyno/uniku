@@ -4,12 +4,14 @@ import { cuid2 } from 'uniku/cuid2'
 import { ksuid } from 'uniku/ksuid'
 import { nanoid } from 'uniku/nanoid'
 import { objectid } from 'uniku/objectid'
+import { sqid } from 'uniku/sqid'
 import { tsid } from 'uniku/tsid'
 import { typeid } from 'uniku/typeid'
 import { ulid } from 'uniku/ulid'
 import { uuidv4 } from 'uniku/uuid/v4'
 import { uuidv5 } from 'uniku/uuid/v5'
 import { uuidv7 } from 'uniku/uuid/v7'
+import { uuidv8 } from 'uniku/uuid/v8'
 import { xid } from 'uniku/xid'
 import { ID_GENERATORS } from '@/src/domain/types'
 import { inspectId } from '@/src/inspectors/inspect'
@@ -40,6 +42,15 @@ describe('inspectId', () => {
     assertTrue(result !== null)
     expect(result.type).toBe('uuid')
     expect(result.version).toBe(5)
+    expect(result.note).toContain('no decodable metadata')
+  })
+
+  it('inspects UUID v8 with no-metadata note', () => {
+    const id = uuidv8(new Uint8Array(16))
+    const result = inspectId(id)
+    assertTrue(result !== null)
+    expect(result.type).toBe('uuid')
+    expect(result.version).toBe(8)
     expect(result.note).toContain('no decodable metadata')
   })
 
@@ -165,6 +176,22 @@ describe('inspectId', () => {
     const result = inspectId(id)
     assertTrue(result !== null)
     expect(result.type).toBe('tsid')
+  })
+
+  it('decodes a Sqid back to its numbers', () => {
+    const id = sqid([1, 2, 3])
+    const result = inspectId(id, 'sqid')
+    assertTrue(result !== null)
+    expect(result.type).toBe('sqid')
+    expect(result.numbers).toEqual([1, 2, 3])
+    expect(result.note).toContain('numbers')
+  })
+
+  it('decodes a Sqid built from a custom alphabet only when given it', () => {
+    const alphabet = 'abcdef'
+    const id = sqid.create({ alphabet })([4, 5])
+    expect(inspectId(id, 'sqid', { alphabet })?.numbers).toEqual([4, 5])
+    expect(inspectId(id, 'sqid')).toBeNull()
   })
 
   it.each(ID_GENERATORS)('rejects malformed input when %s is explicitly selected', (type) => {

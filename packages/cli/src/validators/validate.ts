@@ -2,19 +2,25 @@ import { cuidv2 } from 'uniku/cuid/v2'
 import { ksuid } from 'uniku/ksuid'
 import { nanoid } from 'uniku/nanoid'
 import { objectid } from 'uniku/objectid'
+import { sqid } from 'uniku/sqid'
 import { tsid } from 'uniku/tsid'
 import { typeid } from 'uniku/typeid'
 import { ulid } from 'uniku/ulid'
 import { uuidv4 } from 'uniku/uuid/v4'
 import { uuidv5 } from 'uniku/uuid/v5'
 import { uuidv7 } from 'uniku/uuid/v7'
+import { uuidv8 } from 'uniku/uuid/v8'
 import { xid } from 'uniku/xid'
-import type { IdType, ValidationResult } from '@/src/domain/types'
+import type { IdType, SqidConfig, ValidationResult } from '@/src/domain/types'
 
 /**
  * Validate a single ID against a specific type.
+ *
+ * `sqidConfig` only applies to the `sqid` type. A bad alphabet or minimum
+ * length makes `sqid.create` throw a `UniqueIdError`, which the command
+ * handlers map into a `CliError`.
  */
-export function validateAs(id: string, type: IdType): ValidationResult {
+export function validateAs(id: string, type: IdType, sqidConfig?: SqidConfig): ValidationResult {
   switch (type) {
     case 'uuid':
       return validateUuid(id)
@@ -34,6 +40,8 @@ export function validateAs(id: string, type: IdType): ValidationResult {
       return validateTsid(id)
     case 'xid':
       return validateXid(id)
+    case 'sqid':
+      return validateSqid(id, sqidConfig)
   }
 }
 
@@ -72,6 +80,9 @@ export function validateAutoDetect(id: string): ValidationResult {
   }
   if (uuidv5.isValid(id)) {
     return { id, valid: true, type: 'uuid', version: 5 }
+  }
+  if (uuidv8.isValid(id)) {
+    return { id, valid: true, type: 'uuid', version: 8 }
   }
 
   // 2. TypeID (optional prefix + base32 UUID suffix). A prefixless TypeID that
@@ -118,6 +129,11 @@ export function validateAutoDetect(id: string): ValidationResult {
     return { id, valid: true, type: 'nanoid' }
   }
 
+  // Sqids are deliberately absent above. A Sqid is an ordinary run of a
+  // caller-chosen alphabet, so any guess would collide with Nanoid and would
+  // be wrong whenever the alphabet or minimum length differ. `--type sqid`
+  // is the only way in.
+
   return { id, valid: false, error: 'malformed identifier' }
 }
 
@@ -130,6 +146,9 @@ function validateUuid(id: string): ValidationResult {
   }
   if (uuidv5.isValid(id)) {
     return { id, valid: true, type: 'uuid', version: 5 }
+  }
+  if (uuidv8.isValid(id)) {
+    return { id, valid: true, type: 'uuid', version: 8 }
   }
   return { id, valid: false, type: 'uuid', error: 'invalid UUID format' }
 }
@@ -202,4 +221,12 @@ function validateTsid(id: string): ValidationResult {
   } catch {
     return { id, valid: false, type: 'tsid', error: 'invalid TSID format' }
   }
+}
+
+function validateSqid(id: string, config?: SqidConfig): ValidationResult {
+  const encoder = sqid.create({ alphabet: config?.alphabet, minLength: config?.minLength })
+  if (encoder.isValid(id)) {
+    return { id, valid: true, type: 'sqid' }
+  }
+  return { id, valid: false, type: 'sqid', error: 'invalid Sqid for this alphabet and minimum length' }
 }

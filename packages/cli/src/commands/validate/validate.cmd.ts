@@ -21,7 +21,21 @@ const json = Flag.Boolean('json').pipe(
 
 const quiet = Flag.Boolean('quiet').pipe(Flag.withDescription('No output, exit code only'), Flag.withDefault(false))
 
-export const validateCmd = Command.make('validate', { id, type, stdin, json, quiet }, runValidate).pipe(
+const alphabet = Flag.String('alphabet').pipe(
+  Flag.withDescription('Sqid alphabet to validate against (used with --type sqid)'),
+  Flag.optional,
+)
+
+const minLength = Flag.Int('min-length').pipe(
+  Flag.withDescription('Sqid minimum length to validate against (used with --type sqid)'),
+  Flag.optional,
+)
+
+export const validateCmd = Command.make(
+  'validate',
+  { id, type, stdin, json, quiet, alphabet, minLength },
+  runValidate,
+).pipe(
   Command.withDescription('Check if an ID is valid'),
   Command.withExamples([
     {
@@ -33,5 +47,9 @@ export const validateCmd = Command.make('validate', { id, type, stdin, json, qui
       description: 'Validate many IDs (one per line), results as a JSON array',
     },
     { command: 'uniku validate --quiet 01J9YR2V5TZB8Q4W6X0E1N7M3S', description: 'Exit code only: 0 valid, 2 invalid' },
+    {
+      command: 'uniku validate --type sqid 86Rf07',
+      description: 'Validate a Sqid against the default alphabet and minimum length',
+    },
   ]),
 )

@@ -3,6 +3,7 @@ import { assertInstanceOf } from '@effect/vitest/utils'
 import * as Effect from 'effect/Effect'
 import { ksuid } from 'uniku/ksuid'
 import { objectid } from 'uniku/objectid'
+import { sqid } from 'uniku/sqid'
 import { tsid } from 'uniku/tsid'
 import { typeid } from 'uniku/typeid'
 import { ulid } from 'uniku/ulid'
@@ -230,6 +231,49 @@ describe('CLI: uniku inspect', () => {
         const output = yield* MockOutput.getStdout
         expect(output[0]).toContain('nanoid')
         expect(output[0]).toContain('no decodable metadata')
+      }),
+    )
+
+    it.effect('[Given] a Sqid with --type sqid [Then] decodes the numbers', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli(['inspect', '--type', 'sqid', sqid([1, 2, 3])])
+        const output = yield* MockOutput.getStdout
+        expect(output[0]).toContain('Type:      sqid')
+        expect(output[0]).toContain('Numbers:   1, 2, 3')
+      }),
+    )
+
+    it.effect('[Given] a Sqid with --json [Then] reports the numbers', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli(['inspect', '--type', 'sqid', sqid([1, 2, 3]), '--json'])
+        const output = yield* MockOutput.getStdout
+        expect(JSON.parse(output[0])).toMatchObject({ type: 'sqid', numbers: [1, 2, 3] })
+      }),
+    )
+
+    it.effect('[Given] a Sqid built from a custom alphabet [Then] needs that alphabet', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        const alphabet = 'abcdef'
+        const id = sqid.create({ alphabet })([4, 5])
+        const error = yield* cli(['inspect', '--type', 'sqid', id]).pipe(Effect.flip)
+        assertInstanceOf(error, CliError)
+        expect(error.code).toBe('INVALID_ID')
+
+        yield* MockOutput.reset
+        yield* cli(['inspect', '--type', 'sqid', '--alphabet', alphabet, id, '--json'])
+        const output = yield* MockOutput.getStdout
+        expect(JSON.parse(output[0])).toMatchObject({ type: 'sqid', numbers: [4, 5] })
+      }),
+    )
+
+    it.effect('[Given] a bad --alphabet [Then] keeps the library code', () =>
+      Effect.gen(function* () {
+        const error = yield* cli(['inspect', '--type', 'sqid', '86Rf07', '--alphabet', 'ab']).pipe(Effect.flip)
+        assertInstanceOf(error, CliError)
+        expect(error.code).toBe('ALPHABET_OUT_OF_RANGE')
       }),
     )
 

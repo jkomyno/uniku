@@ -1,11 +1,15 @@
+import { profaneWords } from '@2toad/profanity'
 import { describe, expect, layer } from '@effect/vitest'
 import { assertInstanceOf } from '@effect/vitest/utils'
 import * as Effect from 'effect/Effect'
 import * as TestClock from 'effect/testing/TestClock'
 import { ksuid } from 'uniku/ksuid'
 import { objectid } from 'uniku/objectid'
+import { sqid } from 'uniku/sqid'
 import { tsid } from 'uniku/tsid'
 import { ulid } from 'uniku/ulid'
+import { uuidv7 } from 'uniku/uuid/v7'
+import { uuidv8 } from 'uniku/uuid/v8'
 import { xid } from 'uniku/xid'
 import { CliError } from '@/src/domain/errors'
 import { cli, MockOutput, TestConsole, TestLive } from '../../__utils__'
@@ -551,6 +555,189 @@ describe('CLI: uniku generate tsid', () => {
 
         assertInstanceOf(error, CliError)
         expect(error.code).toBe('NODE_BITS_OUT_OF_RANGE')
+      }),
+    )
+  })
+})
+
+describe('CLI: uuid v8 and v7 options', () => {
+  const payload = '0123456789abcdef0123456789abcdef'
+  const payloadBytes = new Uint8Array(Buffer.from(payload, 'hex'))
+
+  layer(TestLive())((it) => {
+    it.effect('[Given] -v 8 --payload <hex> [Then] matches the library encoding', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli(['uuid', '-v', '8', '--payload', payload])
+        expect(yield* MockOutput.getStdout).toEqual([uuidv8(payloadBytes)])
+      }),
+    )
+
+    it.effect('[Given] -v 8 with a base64 payload [Then] matches the library encoding', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli([
+          'uuid',
+          '-v',
+          '8',
+          '--payload',
+          Buffer.from(payloadBytes).toString('base64'),
+          '--payload-encoding',
+          'base64',
+        ])
+        expect(yield* MockOutput.getStdout).toEqual([uuidv8(payloadBytes)])
+      }),
+    )
+
+    it.effect('[Given] -v 8 without a payload [Then] fails with INVALID_OPTIONS', () =>
+      Effect.gen(function* () {
+        const error = yield* cli(['uuid', '-v', '8']).pipe(Effect.flip)
+        assertInstanceOf(error, CliError)
+        expect(error.code).toBe('INVALID_OPTIONS')
+      }),
+    )
+
+    it.effect('[Given] -v 7 --timestamp and --counter [Then] embeds both', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        const msecs = 1_720_000_000_000
+        yield* cli(['uuid', '-v', '7', '--timestamp', String(msecs), '--counter', '42', '--json'])
+        const id = JSON.parse((yield* MockOutput.getStdout)[0]) as string
+        expect(uuidv7.timestamp(id)).toBe(msecs)
+      }),
+    )
+
+    it.effect('[Given] --counter with -v 4 [Then] fails with INVALID_OPTIONS', () =>
+      Effect.gen(function* () {
+        const error = yield* cli(['uuid', '-v', '4', '--counter', '1']).pipe(Effect.flip)
+        assertInstanceOf(error, CliError)
+        expect(error.code).toBe('INVALID_OPTIONS')
+      }),
+    )
+
+    it.effect('[Given] ulid --monotonic [Then] the removed flag is rejected', () =>
+      Effect.gen(function* () {
+        const didSucceed = yield* cli(['ulid', '--monotonic']).pipe(
+          Effect.as(true),
+          Effect.catch(() => Effect.succeed(false)),
+        )
+        expect(didSucceed).toBe(false)
+      }),
+    )
+  })
+})
+
+describe('CLI: sqid', () => {
+  layer(TestLive())((it) => {
+    it.effect('[Given] sqid 1 2 3 [Then] prints the library encoding', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli(['sqid', '1', '2', '3'])
+        const output = yield* MockOutput.getStdout
+        expect(output).toEqual([sqid([1, 2, 3])])
+      }),
+    )
+
+    it.effect('[Given] sqid 1 2 3 --json [Then] outputs JSON', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli(['sqid', '1', '2', '3', '--json'])
+        const output = yield* MockOutput.getStdout
+        expect(output).toHaveLength(1)
+        expect(JSON.parse(output[0])).toBe(sqid([1, 2, 3]))
+      }),
+    )
+
+    it.effect('[Given] sqid 1 2 3 --language en --language en [Then] fails with DUPLICATE_LANGUAGE', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        const error = yield* cli(['sqid', '1', '2', '3', '--language', 'en', '--language', 'en']).pipe(Effect.flip)
+        assertInstanceOf(error, CliError)
+        expect(error.code).toBe('DUPLICATE_LANGUAGE')
+        const output = yield* MockOutput.getStdout
+        expect(output).toEqual([])
+      }),
+    )
+
+    it.effect('[Given] sqid 1 --language xx [Then] fails with INVALID_LANGUAGE and the accepted codes', () =>
+      Effect.gen(function* () {
+        const error = yield* cli(['sqid', '1', '--language', 'xx']).pipe(Effect.flip)
+        assertInstanceOf(error, CliError)
+        expect(error.code).toBe('INVALID_LANGUAGE')
+        expect(error.hint).toContain('en')
+      }),
+    )
+
+    it.effect('[Given] sqid 1 --count 2 [Then] fails with INVALID_OPTIONS', () =>
+      Effect.gen(function* () {
+        const error = yield* cli(['sqid', '1', '--count', '2']).pipe(Effect.flip)
+        assertInstanceOf(error, CliError)
+        expect(error.code).toBe('INVALID_OPTIONS')
+      }),
+    )
+
+    // 6295877 encodes to "kacke", which only the German list blocks.
+    it.effect('[Given] sqid 6295877 --language en [Then] leaves the German-only word alone', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli(['sqid', '6295877', '--language', 'en'])
+        const output = yield* MockOutput.getStdout
+        expect(output).toEqual([sqid([6295877])])
+      }),
+    )
+
+    it.effect('[Given] sqid 6295877 --language DE [Then] normalizes the code and blocks it', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli(['sqid', '6295877', '--language', 'DE'])
+        const output = yield* MockOutput.getStdout
+        const blocklist = profaneWords.get('de') ?? []
+        expect(output).toEqual([sqid.create({ blocklist })([6295877])])
+        expect(output[0]).not.toBe(sqid([6295877]))
+      }),
+    )
+
+    it.effect('[Given] sqid 1 --alphabet abcdef --min-length 10 [Then] honours both options', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli(['sqid', '1', '--alphabet', 'abcdef', '--min-length', '10'])
+        const output = yield* MockOutput.getStdout
+        expect(output).toEqual([sqid.create({ alphabet: 'abcdef', minLength: 10 })([1])])
+        expect(output[0]).toHaveLength(10)
+      }),
+    )
+
+    // The TestConsole entries accumulate for the whole layer, so each
+    // assertion selects the warnings that name its own language code.
+    const warningsFor = (language: string) =>
+      TestConsole.getErrorLines().pipe(Effect.map((lines) => lines.filter((line) => line.includes(`"${language}"`))))
+
+    it.effect('[Given] sqid 1 --language ja [Then] warns that a non-Latin list applies little', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli(['sqid', '1', '--language', 'ja'])
+        const warnings = yield* warningsFor('ja')
+        expect(warnings).toHaveLength(1)
+        expect(warnings[0]).toContain('non-Latin')
+        const output = yield* MockOutput.getStdout
+        expect(output).toEqual([sqid([1])])
+      }),
+    )
+
+    it.effect('[Given] sqid 1 --language en [Then] stays quiet', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli(['sqid', '1', '--language', 'en'])
+        expect(yield* warningsFor('en')).toEqual([])
+      }),
+    )
+
+    it.effect('[Given] generate sqid 1 [Then] matches the root shorthand', () =>
+      Effect.gen(function* () {
+        yield* MockOutput.reset
+        yield* cli(['generate', 'sqid', '1'])
+        const output = yield* MockOutput.getStdout
+        expect(output).toEqual([sqid([1])])
       }),
     )
   })

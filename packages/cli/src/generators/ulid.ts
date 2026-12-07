@@ -5,22 +5,11 @@ import { CliError, fromUnikuError } from '@/src/domain/errors'
 
 export type UlidGenerateOptions = {
   readonly count: number
-  readonly monotonic: boolean
   readonly timestamp?: number
   readonly lowercase: boolean
 }
 
 export function generateUlid(options: UlidGenerateOptions): Effect.Effect<string[], CliError> {
-  if (options.monotonic && options.timestamp != null) {
-    return Effect.fail(
-      new CliError({
-        code: 'INVALID_OPTIONS',
-        message: '--monotonic and --timestamp are mutually exclusive',
-        hint: 'Use --monotonic for monotonically increasing ULIDs, or --timestamp to specify a fixed timestamp',
-      }),
-    )
-  }
-
   return Effect.try({
     try: () => {
       const ids: string[] = []
