@@ -1,4 +1,4 @@
-import { type CollisionForecast, type Demand, forecastCollisions, log10IdsAtRisk } from './id-collision'
+import { type CollisionForecast, type Demand, forecastCollisions, log10CapacityAt } from './id-collision'
 import { type ColumnKind, type FormatFacts, type GenerationOptions, describeAllFormats } from './id-formats'
 
 /**
@@ -24,7 +24,7 @@ export type Missed = 'column' | 'a clock' | 'budget'
 export interface PickRow {
   readonly facts: FormatFacts
   readonly forecast: CollisionForecast
-  /** log10 of the population this format carries under the risk budget. */
+  /** log10 of the population this format carries under the risk budget. Infinite when collision is impossible. */
   readonly log10Capacity: number
   readonly verdict: Verdict
   /** The first requirement this row misses, or null when nothing is missing. */
@@ -58,7 +58,7 @@ export function rankFormats(request: PickRequest): PickRow[] {
     return {
       facts,
       forecast,
-      log10Capacity: log10IdsAtRisk(facts, request.log10RiskBudget),
+      log10Capacity: log10CapacityAt(facts, request.demand, request.log10RiskBudget),
       verdict: verdictFor(missed),
       missed,
     }

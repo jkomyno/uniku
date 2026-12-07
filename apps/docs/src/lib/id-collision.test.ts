@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { forecastCollisions, log10IdsAtRisk } from './id-collision'
+import { forecastCollisions, log10CapacityAt } from './id-collision'
 import { DEFAULT_GENERATION_OPTIONS, type FormatFacts, describeFormat } from './id-formats'
 import { rankFormats } from './id-picker'
 import { generateSamples } from './id-samples'
@@ -49,12 +49,58 @@ describe('collision forecast', () => {
   })
 
   it('spends the budget exactly at the capacity it predicts', () => {
-    const facts = withCollisionBits(64, null)
     const budget = -12
-    const capacity = 10 ** log10IdsAtRisk(facts, budget)
-    const forecast = forecastCollisions(facts, { totalIds: capacity, peakRate: 1 })
+    const unclocked = withCollisionBits(64, null)
+    const clocked = withCollisionBits(73, 1)
 
-    expect(forecast.log10Probability).toBeCloseTo(budget, 3)
+    for (const [facts, demand] of [
+      [unclocked, { totalIds: 1, peakRate: 1 }],
+      [clocked, { totalIds: 1, peakRate: 4_000 }],
+    ] as const) {
+      const capacity = 10 ** log10CapacityAt(facts, demand, budget)
+      const forecast = forecastCollisions(facts, { ...demand, totalIds: capacity })
+
+      expect(forecast.log10Probability).toBeCloseTo(budget, 3)
+    }
+  })
+
+  it('scales capacity by one less than the bucket population', () => {
+    // A clocked format holds `n x (k - 1) / (2 x 2^b) = target`, so three IDs per
+    // bucket carry half what two carry.
+    const clocked = withCollisionBits(73, 1)
+    const threePerBucket = log10CapacityAt(clocked, { totalIds: 1, peakRate: 3_000 }, -12)
+    const twoPerBucket = log10CapacityAt(clocked, { totalIds: 1, peakRate: 2_000 }, -12)
+
+    expect(twoPerBucket - threePerBucket).toBeCloseTo(Math.log10(2), 6)
+  })
+
+  it('reports unbounded capacity when a rate fits one ID per bucket', () => {
+    const clocked = withCollisionBits(73, 1)
+
+    expect(log10CapacityAt(clocked, { totalIds: 1e9, peakRate: 1_000 }, -12)).toBe(Infinity)
+  })
+
+  it('keeps every fitting row at or above the demand mark', () => {
+    // The bar and the verdict read from one model, so they cannot disagree.
+    for (const peakRate of [1, 1_000, 1e6]) {
+      for (const totalIds of [1e6, 1e9, 1e12]) {
+        const rows = rankFormats({
+          demand: { totalIds, peakRate },
+          column: 'any',
+          needsCreationOrder: true,
+          log10RiskBudget: -12,
+          options: DEFAULT_GENERATION_OPTIONS,
+        })
+
+        for (const row of rows) {
+          if (row.verdict !== 'fits') {
+            continue
+          }
+          expect(row.log10Capacity).toBeGreaterThanOrEqual(Math.log10(totalIds) - 1e-6)
+          expect(row.forecast.log10Probability).toBeLessThanOrEqual(-12 + 1e-6)
+        }
+      }
+    }
   })
 
   it('divides a clocked format into buckets, making the same count safer', () => {

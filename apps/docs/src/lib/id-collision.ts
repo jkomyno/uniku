@@ -61,8 +61,25 @@ export function forecastCollisions(facts: FormatFacts, demand: Demand): Collisio
 
 /**
  * log10 of the largest population that stays under `log10Target` of any
- * collision. Inverting the survival probability, `n^2 / 2N = target`.
+ * collision, at this demand. Inverting `forecastCollisions`, so the number this
+ * returns is the point where that forecast crosses the budget.
+ *
+ * A format without a clock draws every ID from one space, so `n^2 / 2N = target`
+ * and the capacity depends only on its bit budget. A format with a clock fixes
+ * the bucket population from the rate instead, so `n x (k - 1) / (2 x 2^b) = target`,
+ * and the same bits carry a population that grows as the rate falls. A rate that
+ * fits one ID per bucket makes collision impossible and the capacity unbounded.
  */
-export function log10IdsAtRisk(facts: FormatFacts, log10Target: number): number {
-  return (facts.collisionBits * LOG10_2 + log10Target + LOG10_2) / 2
+export function log10CapacityAt(facts: FormatFacts, demand: Demand, log10Target: number): number {
+  const log10Space = facts.collisionBits * LOG10_2
+
+  if (facts.bucketWidthMs === null) {
+    return (log10Space + log10Target + LOG10_2) / 2
+  }
+
+  const perBucket = Math.max((demand.peakRate * facts.bucketWidthMs) / 1000, 1)
+  if (perBucket <= 1) {
+    return Infinity
+  }
+  return log10Space + log10Target + LOG10_2 - Math.log10(perBucket - 1)
 }

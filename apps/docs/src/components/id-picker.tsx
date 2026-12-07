@@ -65,8 +65,8 @@ function trimZeros(value: number): string {
 
 function formatOdds(log10Probability: number): string {
   if (!Number.isFinite(log10Probability)) {
-    // No two IDs share a bucket, so the chance is exactly zero rather than small.
-    return 'none'
+    // No two IDs share a bucket, so a collision has no way to happen.
+    return 'impossible'
   }
   if (log10Probability > -0.05) {
     return 'certain'
@@ -75,6 +75,12 @@ function formatOdds(log10Probability: number): string {
     return `${trimZeros(10 ** log10Probability * 100)}%`
   }
   return `1 in 10^${-Math.round(log10Probability)}`
+}
+
+/** Characters and, when uniku can emit bytes, the stored width. Both, so rows compare. */
+function formatSize(facts: PickRow['facts']): string {
+  const characters = facts.charLengthIsFixed ? `${facts.charLength}c` : `≤${facts.charLength}c`
+  return facts.storageBytes > 0 ? `${characters} · ${facts.storageBytes}B` : characters
 }
 
 /** Share of the chart axis, clamped to the axis ends. */
@@ -86,7 +92,7 @@ function axisShare(log10Value: number): number {
 export function IdPicker() {
   const sliderId = useId()
   const [log10TotalIds, setLog10TotalIds] = useState(9)
-  const [log10PeakRate, setLog10PeakRate] = useState(3)
+  const [log10PeakRate, setLog10PeakRate] = useState(4)
   const [log10RiskBudget, setLog10RiskBudget] = useState(-12)
   const [column, setColumn] = useState<ColumnKind | 'any'>('any')
   const [needsCreationOrder, setNeedsCreationOrder] = useState(true)
@@ -183,8 +189,10 @@ export function IdPicker() {
       </ol>
 
       <figcaption className="id-picker-caption">
-        The bar is the population each format carries under your budget. The tick is your{' '}
-        {formatCount(10 ** log10TotalIds)} at {formatCount(10 ** log10PeakRate)}/s.
+        Each bar ends at the number of IDs that format carries before it spends your budget at{' '}
+        {formatCount(10 ** log10PeakRate)}/s. The tick is your {formatCount(10 ** log10TotalIds)}. A green bar crosses
+        its tick, an amber one falls short, and a full bar means no two IDs share a clock bucket, so collision cannot
+        happen at this rate.
       </figcaption>
 
       {selected ? <FormatSamples row={selected} options={options} onOptions={setOptions} /> : null}
@@ -286,7 +294,7 @@ function FormatRow({
         </span>
         <span className="id-picker-odds">
           {formatOdds(forecast.log10Probability)}
-          <small>{facts.column === 'text' ? `${facts.charLength}c` : `${facts.storageBytes}B`}</small>
+          <small>{formatSize(facts)}</small>
         </span>
       </button>
     </li>
