@@ -1,5 +1,12 @@
 # uniku
 
+## 0.10.0
+
+### Minor Changes
+
+- c2df351: Add `uniku/uuid/v8` to encode a 16-byte payload as a UUID v8 string or write its bytes into a caller-owned buffer. It sets the version and variant bits defined by RFC 9562 and preserves the other 122 bits.
+- bbdd13d: Add `uniku/sqid` to encode lists of non-negative safe integers as short Sqids and decode them back. Configure a custom alphabet, minimum length, or blocklist with `sqid.create()`. The encoder uses an empty blocklist by default.
+
 ## 0.9.0
 
 ### Minor Changes
