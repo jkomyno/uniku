@@ -1,0 +1,1 @@
+import{O as e}from"./dist-Bw0O-5PP.js";export{e as isSpecialLang};
