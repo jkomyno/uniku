@@ -1,0 +1,1 @@
+import{O as e}from"./dist-Btrcc2KW.js";export{e as isSpecialLang};
