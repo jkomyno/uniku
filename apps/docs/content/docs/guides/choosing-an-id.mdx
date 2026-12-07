@@ -6,6 +6,12 @@ icon: ScanLine
 
 Different identifiers optimize for different constraints. Start with the boundary the value crosses: database index, URL, public API, MongoDB collection, or a native integer column.
 
+Every format also spends a fixed number of random bits, and that number decides when two IDs collide. A time-ordered format splits the workload into clock buckets, so only IDs minted in the same millisecond can clash. Set the workload below and the odds are computed from each format's bit budget.
+
+<IdPicker />
+
+The table underneath answers the common cases directly. The picker answers the one thing a table cannot: how much headroom a format leaves at the rate you actually write.
+
 | Situation | Choose | Why |
 | --- | --- | --- |
 | Database primary keys | UUID v7 or ULID | Time-ordered values improve index locality. |
