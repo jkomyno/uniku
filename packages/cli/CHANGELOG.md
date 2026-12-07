@@ -1,5 +1,20 @@
 # @uniku/cli
 
+## 0.10.0
+
+### Minor Changes
+
+- 4392220: Add `uniku sqid` to encode a sequence of non-negative integers as a Sqid, with `--alphabet`, `--min-length`, and a repeatable `--language` that blocks profanity from `@2toad/profanity`. The profanity package is loaded only when `--language` is given, `--count` above `1` is rejected because the encoding is deterministic, and a non-Latin language warns that its list can contribute no spellable words. `uniku validate` and `uniku inspect` now accept `--type sqid` with `--alphabet` and `--min-length`, and inspect reports the decoded numbers.
+- 4392220: Remove the `uniku ulid --monotonic` flag. ULIDs are always monotonic within a millisecond, so the flag never changed the output and only rejected `--timestamp`.
+- 4392220: Add `uniku uuid -v 8 --payload` to encode a 16-byte hex or base64 payload as a UUID v8, and `--timestamp` and `--counter` for UUID v7. Add `--counter` to `uniku objectid` and `uniku xid`, and `--counter` plus `--epoch` to `uniku tsid`, which starts a fixed-timestamp batch at the requested counter and rejects a counter that does not fit the counter range.
+
+### Patch Changes
+
+- a7eff75: Treat `--alphabet` values such as `constructor` or `toString` as literal alphabets instead of resolving them through the preset object's prototype, and reject registry responses whose `version` field is not a non-empty string during the update check.
+- Updated dependencies [c2df351]
+- Updated dependencies [bbdd13d]
+  - uniku@0.10.0
+
 ## 0.9.1
 
 ### Patch Changes
