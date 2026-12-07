@@ -6,6 +6,23 @@ icon: ScanLine
 
 Different identifiers optimize for different constraints. Start with the boundary the value crosses: database index, URL, public API, MongoDB collection, or a native integer column.
 
+What each format spends, and what that buys. The bit budgets come from the library's own format registry, not from this page.
+
+{/* id-facts:start */}
+| Format | Variable bits | Creation order | Column | Characters | Bytes |
+| --- | --- | --- | --- | --- | --- |
+| UUID v4 | 122, no clock | no | `uuid` | 36 | 16 |
+| UUID v7 | 73 per millisecond | within a bucket | `uuid` | 36 | 16 |
+| ULID | 80 per millisecond | within a bucket | text | 26 | 16 |
+| TypeID | 73 per millisecond | within a bucket | text | 31 | 16 |
+| CUID v2 | 124, no clock | no | text | 24 | — |
+| Nanoid | 126, no clock | no | text | 21 | — |
+| KSUID | 128 per second | across buckets | text | 27 | 20 |
+| ObjectID | 64 per second | within a bucket | text | 24 | 12 |
+| TSID | 22 per millisecond | within a bucket | `BIGINT` | up to 20 | 8 |
+| XID | 64 per second | within a bucket | text | 20 | 12 |
+{/* id-facts:end */}
+
 | Situation | Choose | Why |
 | --- | --- | --- |
 | Database primary keys | UUID v7 or ULID | Time-ordered values improve index locality. |

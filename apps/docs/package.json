@@ -5,11 +5,13 @@
   "type": "module",
   "sideEffects": false,
   "scripts": {
-    "build": "pnpm run generate:api && vite build",
+    "build": "pnpm run generate:api && pnpm run check:id-table && vite build",
     "dev": "vite dev",
     "preview": "vite preview",
     "generate:api": "pnpm exec tsx scripts/generate-api-reference.ts",
-    "typecheck": "pnpm run generate:api && fumadocs-mdx && tsc --noEmit"
+    "typecheck": "pnpm run generate:api && pnpm run check:id-table && fumadocs-mdx && tsc --noEmit",
+    "generate:id-table": "pnpm exec tsx scripts/generate-id-table.ts",
+    "check:id-table": "pnpm exec tsx scripts/generate-id-table.ts --check"
   },
   "dependencies": {
     "@orama/orama": "3.1.18",

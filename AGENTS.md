@@ -27,6 +27,7 @@ pnpm changeset      # Create changeset for versioning
 - **Published packages**: `packages/uniku` (ID generators) and `packages/cli` (the `uniku` command)
 - **Release scope**: Changesets versions and tags only the published packages; keep private workspaces such as `examples` and the Cloudflare E2E workspace out of generated versions, tags, and changelogs
 - **Runnable docs examples**: `examples` contains Bun tests for the typechecked Hono, Drizzle v1, and Effect v4 examples rendered by the docs site
+- **Generated docs table**: `apps/docs/data/id-formats.json` feeds the format table in `apps/docs/content/docs/guides/choosing-an-id.mdx` through `generate:id-table`. The JSON is written by `export:id-facts` in the `ai-jkomyno-dev` repo from the picker's format registry, so never edit the table or the JSON by hand. `check:id-table` fails the docs build when the page drifts
 - **E2E workspace**: Cloudflare Workers tests live under `packages/uniku/__tests__/e2e/runtimes/cloudflare`
 - **Entry points**: Separate library imports per generator (`uniku/uuid/v7`, `uniku/ulid`, etc.) — no barrel exports
 - **Runtime**: Uses Web Crypto API (`globalThis.crypto`) for universal compatibility
