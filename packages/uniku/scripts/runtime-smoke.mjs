@@ -8,6 +8,7 @@ import { ulid } from '../build/ulid/ulid.mjs'
 import { uuidv4 } from '../build/uuid/v4.mjs'
 import { uuidv5 } from '../build/uuid/v5.mjs'
 import { uuidv7 } from '../build/uuid/v7.mjs'
+import { uuidv8 } from '../build/uuid/v8.mjs'
 import { xid } from '../build/xid/xid.mjs'
 
 function assert(condition, message) {
@@ -58,5 +59,10 @@ for (const [name, namespace, expected] of uuidv5Vectors) {
   assert(uuidv5.fromBytes(uuidv5.toBytes(id)) === id, 'uuidv5 should round-trip through bytes')
 }
 
-const coveredCount = generators.length + 2
+const v8Payload = uuidv8.toBytes('5c146b14-3c52-4afd-938a-375d0df1fbf6')
+const v8Id = uuidv8(v8Payload)
+assert(v8Id === '5c146b14-3c52-8afd-938a-375d0df1fbf6', 'uuidv8 should match RFC 9562 Appendix B.2')
+assert(uuidv8.isValid(v8Id), 'uuidv8 should validate its encoded ID')
+
+const coveredCount = generators.length + 3
 console.info(`Runtime smoke passed for ${coveredCount} uniku entry points.`)

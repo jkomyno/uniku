@@ -76,13 +76,23 @@ String names are encoded as UTF-8 without Unicode normalization. SHA-1 is a smal
 implementation in `src/uuid/common/sha1.ts`, so the entry point stays synchronous and has no
 runtime dependency.
 
+### Custom Payload Variant (uuidv8)
+
+`uuidv8(payload, buf?, offset?)` takes a 16-byte `Uint8Array` in UUID byte order.
+It writes version 8 into the high four bits of byte 6 and the RFC variant
+into the high two bits of byte 8. The caller defines the other 122 bits
+and is responsible for their uniqueness properties. See [RFC 9562 §5.8](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.8).
+
+The string form preserves the payload. The buffer form supports overlapping
+source and destination views and writes exactly 16 bytes at the given offset.
+
 ## Function Overloads
 
 Generators support two modes via overloads:
 - **String mode** (default): `generator()` returns a string
 - **Buffer mode**: `generator(options, buf, offset)` writes to provided `Uint8Array`
 
-`uuidv5` takes `(name, namespace)` in place of `options`; see the name-based variant above.
+`uuidv5` takes `(name, namespace)` in place of `options`. `uuidv8` takes `payload`.
 
 ## Options Type
 
@@ -193,7 +203,7 @@ strategy prefix — `strategy` carries the attribution.
 Each generator has its own entry point (no barrel exports):
 - `uniku/uuid/v4`, `uniku/uuid/v5`, `uniku/uuid/v7`, `uniku/ulid`, etc.
 
-Versioned generators use a versioned subpath: `uniku/uuid/v4`, `uniku/uuid/v5`, `uniku/uuid/v7`, and
+Versioned generators use a versioned subpath: `uniku/uuid/v4`, `uniku/uuid/v5`, `uniku/uuid/v7`, `uniku/uuid/v8`, and
 `uniku/cuid/v2` (the canonical CUID2 entry point). `uniku/cuid2` is a deprecated
 alias for `uniku/cuid/v2` — it still works but should not be used in new code.
 

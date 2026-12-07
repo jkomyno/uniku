@@ -17,6 +17,7 @@ Different identifiers optimize for different constraints. Start with the boundar
 | Native `BIGINT` storage | TSID | A sortable 64-bit integer, not a UUID-shaped string. |
 | Broad standards compatibility | UUID v4 | The conventional random UUID format. Random values fragment primary key indexes. |
 | An ID derived from something you already have | UUID v5 | The same name and namespace always give the same UUID, with no state to keep. |
+| A custom payload in a UUID | [UUID v8](/docs/reference/uuid-v8) | Your application defines the 122 payload bits. |
 
 ## A good default
 

@@ -21,15 +21,15 @@ const orderedId: string = uuidv7()
 const derivedId: string = uuidv5('www.example.com', uuidv5.DNS)
 ```
 
-uniku generates UUID v4, v5, and v7. There is no uniku equivalent for v1, v3, or v6; keep the `uuid` package for those, or generate them elsewhere and only use uniku for v4, v5, and v7 values.
+Keep the `uuid` package to generate UUID v1, v3, or v6. To encode a custom payload, see [UUID v8](/docs/reference/uuid-v8).
 
 The rest of `uuid`'s API maps onto uniku's per-generator methods, scoped to the version you imported:
 
 | `uuid` | uniku |
 | --- | --- |
-| `parse(id)` | `uuidv4.toBytes(id)` / `uuidv5.toBytes(id)` / `uuidv7.toBytes(id)` accept any UUID version, plus `NIL` and `MAX`. Unlike `parse()`, they validate only the length, the separators, and the hex characters — not the version nibble or the RFC variant |
-| `stringify(bytes)` | `uuidv4.fromBytes(bytes)` / `uuidv5.fromBytes(bytes)` / `uuidv7.fromBytes(bytes)` |
-| `validate(id)` | `uuidv4.isValid(id)` / `uuidv5.isValid(id)` / `uuidv7.isValid(id)` |
+| `parse(id)` | Each UUID module exposes `toBytes(id)`. It checks length, separators, and hex characters, and accepts every version and both sentinels. |
+| `stringify(bytes)` | Each UUID module exposes `fromBytes(bytes)`. |
+| `validate(id)` | Each UUID module exposes `isValid(id)` for its version. |
 | `version(id)` | Implied by which `isValid` matches: each accepts only its own version. |
 
 ### Name-based UUID v5

@@ -5,6 +5,7 @@
     "uuid-v4",
     "uuid-v5",
     "uuid-v7",
+    "uuid-v8",
     "ulid",
     "typeid",
     "cuid-v2",

@@ -1,0 +1,51 @@
+---
+title: UUID v8
+description: Encode a caller-defined 16-byte payload as a UUID v8.
+icon: Fingerprint
+---
+
+A UUID v8 carries 122 payload bits in the same 16 bytes as other UUIDs. `uuidv8()` takes a `Uint8Array` and sets the high four bits of byte 6 to version 8. It sets the high two bits of byte 8 to the RFC variant `10`. Byte positions start at zero, and the encoder preserves each bit outside those fields. [RFC 9562 §5.8](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.8)
+
+The example uses the first 16 bytes of the SHA-256 digest in RFC 9562 Appendix B.2. [RFC 9562 Appendix B.2](https://www.rfc-editor.org/rfc/rfc9562.html#appendix-B.2)
+
+```ts
+import { uuidv8 } from 'uniku/uuid/v8'
+
+const payload = Uint8Array.of(
+  0x5c, 0x14, 0x6b, 0x14, 0x3c, 0x52, 0x4a, 0xfd,
+  0x93, 0x8a, 0x37, 0x5d, 0x0d, 0xf1, 0xfb, 0xf6,
+)
+const id = uuidv8(payload)
+// '5c146b14-3c52-8afd-938a-375d0df1fbf6'
+```
+
+Your application defines the byte layout, which determines how its UUIDs sort and when they collide. Two payloads that differ only in the six reserved bits yield the same UUID.
+
+Two IDs with independent, uniform 122-bit payloads collide with probability `2^-122`. If you reserve `k` payload bits for metadata, two IDs with matching metadata collide with probability `2^-(122 - k)` when the remaining bits are independent and uniform.
+
+## Write into a buffer
+
+`uuidv8(payload, destination, offset)` writes 16 bytes at the given byte offset and returns `destination`. It defaults to offset zero and supports overlapping payload and destination ranges.
+
+```ts
+const destination = new Uint8Array(24)
+uuidv8(payload, destination, 8)
+uuidv8.fromBytes(destination.subarray(8, 24)) === id
+// true
+```
+
+## Validate and convert
+
+`isValid()` checks that the string has UUID syntax, version 8, and the RFC variant. `toBytes()` and `fromBytes()` preserve the bits of any UUID version and round-trip the `NIL` and `MAX` sentinels.
+
+## Errors
+
+| Input | Error class | Code |
+| --- | --- | --- |
+| Payload with a type other than `Uint8Array` | `InvalidInputError` | `INVALID_FORMAT` |
+| Payload with a length other than 16 bytes | `InvalidInputError` | `BYTES_INVALID_LENGTH` |
+| Offset that cannot address a 16-byte range in the destination | `BufferError` | `BUFFER_OUT_OF_BOUNDS` |
+
+All three errors carry `'uuid'` in their `strategy` field. [Error catalog](/docs/reference/errors)
+
+<ApiReference generator="uuid-v8" />

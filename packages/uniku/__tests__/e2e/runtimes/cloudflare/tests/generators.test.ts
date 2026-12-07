@@ -165,6 +165,15 @@ describe('ID generators on Cloudflare Workers', () => {
     })
   })
 
+  it('encodes the RFC 9562 UUID v8 vector as a string and into a buffer', async () => {
+    const response = await SELF.fetch('http://localhost/uuid-v8/vector')
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({
+      id: '5c146b14-3c52-8afd-938a-375d0df1fbf6',
+      fromBuffer: '5c146b14-3c52-8afd-938a-375d0df1fbf6',
+    })
+  })
+
   describe('cuid2 custom length', () => {
     it('generates IDs with custom length', async () => {
       const response = await SELF.fetch('http://localhost/cuid2/generate-custom-length?length=32')

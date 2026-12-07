@@ -181,6 +181,12 @@ const assertRuntimeResolution = (tarballPath, tempDir) => {
     if (typeof uuidv7.uuidv7 !== 'function') {
       throw new Error('uniku/uuid/v7 did not expose uuidv7.');
     }
+
+    const { uuidv8 } = await import('uniku/uuid/v8');
+    const v8Payload = uuidv8.toBytes('5c146b14-3c52-4afd-938a-375d0df1fbf6');
+    if (uuidv8(v8Payload) !== '5c146b14-3c52-8afd-938a-375d0df1fbf6') {
+      throw new Error('uniku/uuid/v8 did not reproduce the RFC 9562 Appendix B.2 test vector.');
+    }
   `
 
   const result = spawnSync('node', ['--conditions=@jkomyno/source', '--input-type=module', '-e', resolutionScript], {
