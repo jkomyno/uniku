@@ -9,16 +9,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 9149883.585866876,
-              "rme": 0.3084974499677036,
-              "crossActionRme": 9.679149904435036
+              "hz": 8867623.551616022,
+              "rme": 0.3051656346219769,
+              "crossActionRme": 18.499168344599962
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 6551842.667349506,
-              "rme": 0.30306656348803784,
-              "crossActionRme": 7.362675844136257
+              "hz": 6443856.607172582,
+              "rme": 0.2865577179352006,
+              "crossActionRme": 9.739393020465354
             }
           ]
         },
@@ -28,16 +28,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 1698443.8049779471,
-              "rme": 0.20147279975144927,
-              "crossActionRme": 3.4583782585003435
+              "hz": 1683121.4086586072,
+              "rme": 0.18660874201924424,
+              "crossActionRme": 5.290799575803623
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 341754.2272093317,
-              "rme": 5.848527512882706,
-              "crossActionRme": 2.6946957712800335
+              "hz": 341503.0902653362,
+              "rme": 5.75021273832216,
+              "crossActionRme": 5.393354831211254
             }
           ]
         },
@@ -47,16 +47,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 464584.26764506596,
-              "rme": 0.5326499959682178,
-              "crossActionRme": 1.5493945275101446
+              "hz": 463137.96214692673,
+              "rme": 0.5235329455071951,
+              "crossActionRme": 1.8149293322180744
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 199051.8843354455,
-              "rme": 8.017653884856756,
-              "crossActionRme": 3.2876432523150165
+              "hz": 197567.7099237895,
+              "rme": 8.009907795313799,
+              "crossActionRme": 4.365952804531899
             }
           ]
         },
@@ -66,16 +66,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 3426670.366381957,
-              "rme": 0.5117885582215431,
-              "crossActionRme": 4.058282101787557
+              "hz": 3396723.4631884163,
+              "rme": 0.5113604626419643,
+              "crossActionRme": 5.123913509333048
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 482877.2961642256,
-              "rme": 1.3064479404379874,
-              "crossActionRme": 1.7811165076330948
+              "hz": 481642.5405256037,
+              "rme": 1.248689591288314,
+              "crossActionRme": 2.0814339849941144
             }
           ]
         },
@@ -85,16 +85,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 5548956.362061147,
-              "rme": 0.2550234303958377,
-              "crossActionRme": 0.4807634314794802
+              "hz": 5539778.267603695,
+              "rme": 0.23674125584835815,
+              "crossActionRme": 0.9631198841856314
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 30976.87250399591,
-              "rme": 5.3048826488925185,
-              "crossActionRme": 3.3719456060653274
+              "hz": 30829.391697171413,
+              "rme": 5.217482283719665,
+              "crossActionRme": 3.995923180822153
             }
           ]
         },
@@ -104,16 +104,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 2552273.2173467954,
-              "rme": 0.43912104013462755,
-              "crossActionRme": 2.1272032059780943
+              "hz": 2549298.8502499056,
+              "rme": 0.39755121836265606,
+              "crossActionRme": 3.581285595516806
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 607806.7641680558,
-              "rme": 0.7613832054324354,
-              "crossActionRme": 7.148575645753152
+              "hz": 596072.3868216148,
+              "rme": 0.6880382335268295,
+              "crossActionRme": 11.441187663577612
             }
           ]
         },
@@ -123,16 +123,16 @@
             {
               "name": "uniku",
               "rank": 2,
-              "hz": 11592501.948614946,
-              "rme": 0.4492392993628279,
-              "crossActionRme": 1.8822937197695833
+              "hz": 11537118.853782576,
+              "rme": 0.4401988774135447,
+              "crossActionRme": 2.7899082219862823
             },
             {
               "name": "npm",
               "rank": 1,
-              "hz": 29828582.35444641,
-              "rme": 0.7355256521006927,
-              "crossActionRme": 1.9250990419908676
+              "hz": 29817814.41821322,
+              "rme": 0.7257821016472221,
+              "crossActionRme": 3.8515884839242656
             }
           ]
         },
@@ -142,16 +142,16 @@
             {
               "name": "uniku",
               "rank": 2,
-              "hz": 18636206.868701495,
-              "rme": 0.42795215123186114,
-              "crossActionRme": 2.095473758053008
+              "hz": 18611530.72788237,
+              "rme": 0.3841417374490195,
+              "crossActionRme": 3.9385228838864283
             },
             {
               "name": "npm",
               "rank": 1,
-              "hz": 41833112.87744499,
-              "rme": 0.5689746530470436,
-              "crossActionRme": 1.5440972593371154
+              "hz": 41667785.66765365,
+              "rme": 0.5899810845211302,
+              "crossActionRme": 2.3059717233630885
             }
           ]
         },
@@ -161,16 +161,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 44420.5606689834,
-              "rme": 0.47154022268839124,
-              "crossActionRme": 0.17055069159441869
+              "hz": 44415.13978651109,
+              "rme": 0.4330277729546022,
+              "crossActionRme": 0.27020990151893143
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 6504.376160483926,
-              "rme": 3.436019987462648,
-              "crossActionRme": 0.8974666693522648
+              "hz": 6499.980438034794,
+              "rme": 3.3634161293021894,
+              "crossActionRme": 1.4031148629543766
             }
           ]
         },
@@ -180,16 +180,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 389139.83256566385,
-              "rme": 0.3059356572757458,
-              "crossActionRme": 1.4387587239877866
+              "hz": 388559.9930852045,
+              "rme": 0.28561960342439086,
+              "crossActionRme": 2.8818115035956566
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 215500.60394567336,
-              "rme": 3.4082120611184257,
-              "crossActionRme": 1.303895562918439
+              "hz": 214869.295351655,
+              "rme": 3.367433770074266,
+              "crossActionRme": 1.707565629720361
             }
           ]
         },
@@ -199,16 +199,16 @@
             {
               "name": "uniku",
               "rank": 2,
-              "hz": 7552749.608338019,
-              "rme": 0.23474393887089567,
-              "crossActionRme": 2.0591478910193937
+              "hz": 7516089.29051657,
+              "rme": 0.22000292283776351,
+              "crossActionRme": 3.785850300360595
             },
             {
               "name": "npm",
               "rank": 1,
-              "hz": 8176730.165509712,
-              "rme": 0.24549554482723335,
-              "crossActionRme": 2.02560238066387
+              "hz": 8128954.866008436,
+              "rme": 0.23392009568160885,
+              "crossActionRme": 3.415692521558522
             }
           ]
         },
@@ -218,16 +218,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 6713845.533443535,
-              "rme": 0.2195151856336424,
-              "crossActionRme": 2.761253275830318
+              "hz": 6681950.121268068,
+              "rme": 0.2079123479737407,
+              "crossActionRme": 3.0669037655046467
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 58729.893897518625,
-              "rme": 0.25318672625339117,
-              "crossActionRme": 0.3362278932129345
+              "hz": 58666.33412668524,
+              "rme": 0.2368010540382125,
+              "crossActionRme": 0.6731843326409523
             }
           ]
         },
@@ -237,16 +237,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 8564773.393335728,
-              "rme": 0.2137623963270029,
-              "crossActionRme": 0.9139785107659268
+              "hz": 8555563.225019597,
+              "rme": 0.19850030693814674,
+              "crossActionRme": 1.2042783318124584
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 4215316.673675537,
-              "rme": 0.29309975055921433,
-              "crossActionRme": 1.001410131289222
+              "hz": 4210706.422584432,
+              "rme": 0.2732914208085042,
+              "crossActionRme": 1.368687110405898
             }
           ]
         },
@@ -256,16 +256,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 13998212.662527077,
-              "rme": 0.18147261185082983,
-              "crossActionRme": 0.9046203463644172
+              "hz": 13985572.502902865,
+              "rme": 0.17103678465429645,
+              "crossActionRme": 1.2856061568099566
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 7882737.683098691,
-              "rme": 0.22271545864844572,
-              "crossActionRme": 0.8418209559425054
+              "hz": 7866540.020401115,
+              "rme": 0.2005939179306812,
+              "crossActionRme": 1.1966817208116165
             }
           ]
         },
@@ -275,16 +275,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 14528185.092820376,
-              "rme": 0.08371415140091179,
-              "crossActionRme": 0.4158491852990274
+              "hz": 14510093.128181506,
+              "rme": 0.07970390971646116,
+              "crossActionRme": 0.7246454893404699
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 6156398.704422979,
-              "rme": 0.08620767199317976,
-              "crossActionRme": 0.306670972609733
+              "hz": 6154037.067229696,
+              "rme": 0.08651327689777426,
+              "crossActionRme": 0.3905473944954359
             }
           ]
         },
@@ -294,16 +294,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 15040450.543957347,
-              "rme": 0.08216595590509673,
-              "crossActionRme": 0.6191057386451366
+              "hz": 15029214.246613458,
+              "rme": 0.08966489102577474,
+              "crossActionRme": 0.80462996850191
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 6196930.112836029,
-              "rme": 0.07505408310603072,
-              "crossActionRme": 0.3592922035355232
+              "hz": 6193386.934890436,
+              "rme": 0.07794035257314941,
+              "crossActionRme": 0.3865083922707857
             }
           ]
         },
@@ -313,16 +313,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 14970891.376514746,
-              "rme": 0.09256365967316779,
-              "crossActionRme": 1.742005008984633
+              "hz": 14883486.474825595,
+              "rme": 0.10261317135962775,
+              "crossActionRme": 3.413038398341733
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 6152690.226418152,
-              "rme": 0.10867513912733678,
-              "crossActionRme": 0.4504189219536604
+              "hz": 6148270.727065456,
+              "rme": 0.11153919235499472,
+              "crossActionRme": 0.9014853840766626
             }
           ]
         },
@@ -332,16 +332,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 15125164.64435954,
-              "rme": 0.0757654372009767,
-              "crossActionRme": 1.552694197079375
+              "hz": 15046875.431921083,
+              "rme": 0.08167657004538231,
+              "crossActionRme": 3.0238877207082173
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 6203111.123587347,
-              "rme": 0.09437576631046539,
-              "crossActionRme": 0.15167754439973005
+              "hz": 6201163.665860906,
+              "rme": 0.09395739552900817,
+              "crossActionRme": 0.3034503565981137
             }
           ]
         },
@@ -351,16 +351,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 16727284.640091432,
-              "rme": 0.08535720987527125,
-              "crossActionRme": 0.09124637008120179
+              "hz": 16723530.935931833,
+              "rme": 0.08677016576148348,
+              "crossActionRme": 0.13044941220068632
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 4046636.4788681883,
-              "rme": 0.20490487927450204,
-              "crossActionRme": 3.1560071405593497
+              "hz": 4006735.277195369,
+              "rme": 0.20291558983469699,
+              "crossActionRme": 5.78769168984885
             }
           ]
         },
@@ -370,16 +370,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 5759786.810671905,
-              "rme": 0.21989777520376985,
-              "crossActionRme": 1.3249327673736495
+              "hz": 5751617.079922226,
+              "rme": 0.20480608246247609,
+              "crossActionRme": 1.8281090047670097
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 1088832.2890161595,
-              "rme": 1.7894868227754606,
-              "crossActionRme": 3.8447436342590757
+              "hz": 1084043.5600209506,
+              "rme": 1.7764475875628056,
+              "crossActionRme": 5.156114148568828
             }
           ]
         },
@@ -389,16 +389,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 29835519.513419818,
-              "rme": 0.09763530625966402,
-              "crossActionRme": 0.5012471526866483
+              "hz": 29813347.28115017,
+              "rme": 0.09959907321492673,
+              "crossActionRme": 0.5710159961854507
             },
             {
               "name": "regex",
               "rank": 2,
-              "hz": 29146760.491511498,
-              "rme": 0.10123117403330728,
-              "crossActionRme": 0.26718690684976604
+              "hz": 29133670.78525655,
+              "rme": 0.09377945844910993,
+              "crossActionRme": 0.5346139068997066
             }
           ]
         },
@@ -408,16 +408,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 27449123.568324517,
-              "rme": 0.08243139685284538,
-              "crossActionRme": 0.12174094319087371
+              "hz": 27444503.60544072,
+              "rme": 0.08621896709819532,
+              "crossActionRme": 0.2435228737245732
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 26643383.52209735,
-              "rme": 0.20593741563588383,
-              "crossActionRme": 0.5271568009477436
+              "hz": 26626128.807008803,
+              "rme": 0.21237023410391814,
+              "crossActionRme": 1.0549968360579352
             }
           ]
         },
@@ -427,16 +427,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 11700873.096580524,
-              "rme": 0.09460903728697732,
-              "crossActionRme": 1.2845414832054338
+              "hz": 11653274.03756174,
+              "rme": 0.09600849018381286,
+              "crossActionRme": 2.3738893423532623
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 801368.8206419356,
-              "rme": 0.25927262589030986,
-              "crossActionRme": 3.090432840928018
+              "hz": 794639.21382183,
+              "rme": 0.23591552324449983,
+              "crossActionRme": 4.921865722197332
             }
           ]
         },
@@ -446,16 +446,16 @@
             {
               "name": "uniku",
               "rank": 2,
-              "hz": 16198984.902580252,
-              "rme": 0.07474959027783111,
-              "crossActionRme": 0.48180052462791334
+              "hz": 16176891.51968221,
+              "rme": 0.08073682523641991,
+              "crossActionRme": 0.793738066572011
             },
             {
               "name": "npm",
               "rank": 1,
-              "hz": 19132105.852541618,
-              "rme": 0.08708219850704646,
-              "crossActionRme": 2.435779376616371
+              "hz": 19069899.169782568,
+              "rme": 0.08990226142796297,
+              "crossActionRme": 4.887449949468511
             }
           ]
         },
@@ -465,16 +465,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 5403557.190050496,
-              "rme": 0.22198873254563786,
-              "crossActionRme": 1.1369393679343487
+              "hz": 5390347.07360056,
+              "rme": 0.21442830444240618,
+              "crossActionRme": 2.2794513274817123
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 46279.63915878546,
-              "rme": 0.26118669428328195,
-              "crossActionRme": 0.5473272909658642
+              "hz": 46224.401078250776,
+              "rme": 0.25023597984275836,
+              "crossActionRme": 1.0959626922921426
             }
           ]
         },
@@ -484,16 +484,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 5918443.806728018,
-              "rme": 0.2414619816928619,
-              "crossActionRme": 1.3617840436230872
+              "hz": 5908271.173111128,
+              "rme": 0.22810646794170025,
+              "crossActionRme": 1.7764112413370527
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 1819446.3013630572,
-              "rme": 0.28190200570636115,
-              "crossActionRme": 0.834218142691828
+              "hz": 1815303.0073971148,
+              "rme": 0.2456151638914667,
+              "crossActionRme": 1.6722443669907598
             }
           ]
         },
@@ -503,16 +503,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 18165132.327979527,
-              "rme": 0.07135723283431836,
-              "crossActionRme": 0.2040069981563895
+              "hz": 18155174.053960823,
+              "rme": 0.07276435456043115,
+              "crossActionRme": 0.318781946698498
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 4648493.611577189,
-              "rme": 0.27504371477943085,
-              "crossActionRme": 1.155814038246016
+              "hz": 4638933.051838522,
+              "rme": 0.27261253766028815,
+              "crossActionRme": 1.1977750914659449
             }
           ]
         },
@@ -522,16 +522,16 @@
             {
               "name": "uniku",
               "rank": 1,
-              "hz": 25292037.606604666,
-              "rme": 0.24571638261222378,
-              "crossActionRme": 0.39410321042875274
+              "hz": 25262262.96001084,
+              "rme": 0.2378089260598542,
+              "crossActionRme": 0.789135417901878
             },
             {
               "name": "npm",
               "rank": 2,
-              "hz": 222748.57631544146,
-              "rme": 0.2425072282015222,
-              "crossActionRme": 0.8360762539837651
+              "hz": 222377.9525151641,
+              "rme": 0.23728135164290148,
+              "crossActionRme": 1.0201731177780071
             }
           ]
         }
@@ -2696,6 +2696,547 @@
                   "hz": 221597.2500772844,
                   "rme": 0.23728135164290148,
                   "withinActionRme": 2.3412421578102594
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "files": [
+        {
+          "filepath": "/home/runner/work/uniku/uniku/packages/uniku/__tests__/bench/compat.bench.ts",
+          "groups": [
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > UUID v4",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 6971158.447352083,
+                  "rme": 0.3051656346219769,
+                  "withinActionRme": 12.04713063324496
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 5536413.565298924,
+                  "rme": 0.28579139792708186,
+                  "withinActionRme": 6.866148954365727
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > UUID v5",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 1267188.107357971,
+                  "rme": 0.16538232785485363,
+                  "withinActionRme": 2.7209526537986006
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 283958.23089161783,
+                  "rme": 5.55193420805718,
+                  "withinActionRme": 7.430799752167484
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > UUID v5 (256-char name)",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 398331.6214622834,
+                  "rme": 0.48180676101366327,
+                  "withinActionRme": 3.1182389937222132
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 172124.91756768883,
+                  "rme": 5.867113064670335,
+                  "withinActionRme": 2.252605543860816
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > UUID v7",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 2876940.056649611,
+                  "rme": 0.4093604302124206,
+                  "withinActionRme": 5.265189991533702
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 431112.4726649767,
+                  "rme": 1.037190129810723,
+                  "withinActionRme": 3.357732981194951
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > ULID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 4250997.580990506,
+                  "rme": 0.19935080959325266,
+                  "withinActionRme": 2.8765230030634212
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 27317.669015817308,
+                  "rme": 4.228340319818578,
+                  "withinActionRme": 7.80257718032815
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > TypeID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 2027311.2715898298,
+                  "rme": 0.339051747508649,
+                  "withinActionRme": 2.8486388100857245
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 489929.7973312957,
+                  "rme": 0.565141891960542,
+                  "withinActionRme": 4.199481174418374
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > NanoID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 2,
+                  "hz": 9875574.30613134,
+                  "rme": 0.4401988774135447,
+                  "withinActionRme": 1.6950214797995165
+                },
+                {
+                  "name": "npm",
+                  "rank": 1,
+                  "hz": 23874899.836037874,
+                  "rme": 0.627028461933828,
+                  "withinActionRme": 1.311485677464421
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > NanoID (10)",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 2,
+                  "hz": 14764063.420676876,
+                  "rme": 0.3841417374490195,
+                  "withinActionRme": 3.0071968212137996
+                },
+                {
+                  "name": "npm",
+                  "rank": 1,
+                  "hz": 33156110.49893949,
+                  "rme": 0.6677817880421056,
+                  "withinActionRme": 1.7736378207660022
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > CUID2",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 36321.06204757755,
+                  "rme": 0.3607944451867096,
+                  "withinActionRme": 0.7568345894172904
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 5460.012966147973,
+                  "rme": 2.5680833446769347,
+                  "withinActionRme": 0.6950987311430716
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > KSUID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 322485.90809026884,
+                  "rme": 0.24091624959672375,
+                  "withinActionRme": 0.4514642372150739
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 187241.9169991446,
+                  "rme": 2.7020566922249616,
+                  "withinActionRme": 1.8611730129560529
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > ObjectID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 2,
+                  "hz": 6118187.56487504,
+                  "rme": 0.1861078342080484,
+                  "withinActionRme": 1.5460816957357104
+                },
+                {
+                  "name": "npm",
+                  "rank": 1,
+                  "hz": 6466187.541135326,
+                  "rme": 0.2125350454290192,
+                  "withinActionRme": 2.5869494013921064
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > Sqids (3 numbers, upstream blocklist)",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 5030032.804328399,
+                  "rme": 0.1677539686025436,
+                  "withinActionRme": 4.618019853970692
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 41226.880073408305,
+                  "rme": 0.2202550809435505,
+                  "withinActionRme": 1.8948978764757838
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > TSID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 7188388.483063534,
+                  "rme": 0.17428788024255715,
+                  "withinActionRme": 0.9825618619271026
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 2894350.3383461796,
+                  "rme": 0.2036232292600772,
+                  "withinActionRme": 3.9173316913741636
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Generation > XID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 11483528.355310438,
+                  "rme": 0.14834467997750134,
+                  "withinActionRme": 0.611575939217716
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 5869230.226778668,
+                  "rme": 0.17653342820805393,
+                  "withinActionRme": 9.22868516498455
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > UUID v4",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 12180234.772569925,
+                  "rme": 0.07970390971646116,
+                  "withinActionRme": 2.074740713792972
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 4875813.771879209,
+                  "rme": 0.11686588904221665,
+                  "withinActionRme": 5.082240254542804
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > UUID v5",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 12634521.89907144,
+                  "rme": 0.10359323663771507,
+                  "withinActionRme": 1.5377404988464254
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 5041815.081446384,
+                  "rme": 0.1394392878380626,
+                  "withinActionRme": 2.5106168299059157
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > UUID v7",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 12334739.410936223,
+                  "rme": 0.2135246660127949,
+                  "withinActionRme": 2.423972580205116
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 4951430.049945982,
+                  "rme": 0.14103177209394985,
+                  "withinActionRme": 1.4330416196951903
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > UUID v8",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 12781435.284369143,
+                  "rme": 0.08167657004538231,
+                  "withinActionRme": 0.4801754933475803
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 4905889.901590824,
+                  "rme": 0.09395739552900817,
+                  "withinActionRme": 2.536352921899171
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > ULID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 13566606.54794408,
+                  "rme": 0.14934571334619623,
+                  "withinActionRme": 2.946987326186402
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 3053580.0509613566,
+                  "rme": 0.17122356051389528,
+                  "withinActionRme": 1.2970258199959215
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > TypeID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 4487858.266663834,
+                  "rme": 0.1754927434230531,
+                  "withinActionRme": 3.902725842551011
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 947094.6232742271,
+                  "rme": 1.4670229981258531,
+                  "withinActionRme": 8.89805846787609
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > NanoID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 23710011.559430335,
+                  "rme": 0.12340715358039812,
+                  "withinActionRme": 0.43064594332770845
+                },
+                {
+                  "name": "regex",
+                  "rank": 2,
+                  "hz": 22904121.746202096,
+                  "rme": 0.09377945844910993,
+                  "withinActionRme": 0.5716605740735786
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > CUID2",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 22110767.56482427,
+                  "rme": 0.10737405406991787,
+                  "withinActionRme": 0.46914074068356726
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 21429393.778258137,
+                  "rme": 0.21237023410391814,
+                  "withinActionRme": 2.4221368977143967
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > KSUID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 8903546.576087158,
+                  "rme": 0.12406087619038636,
+                  "withinActionRme": 2.606950706764602
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 565388.3508049275,
+                  "rme": 0.2056758097606697,
+                  "withinActionRme": 1.9129782261556638
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > ObjectID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 2,
+                  "hz": 13212183.034901783,
+                  "rme": 0.08208243392897796,
+                  "withinActionRme": 2.323591769505965
+                },
+                {
+                  "name": "npm",
+                  "rank": 1,
+                  "hz": 14264137.833556082,
+                  "rme": 0.08990226142796297,
+                  "withinActionRme": 2.4590809265793836
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > Sqids (3 numbers, upstream blocklist)",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 3912933.9399104826,
+                  "rme": 0.17196373364192308,
+                  "withinActionRme": 5.953144765865011
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 32803.42134111702,
+                  "rme": 0.22271537128245714,
+                  "withinActionRme": 2.751938675292966
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > TSID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 4490556.762624986,
+                  "rme": 0.1929516447873964,
+                  "withinActionRme": 2.1525096645103234
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 1298224.4893642406,
+                  "rme": 0.21716473532466946,
+                  "withinActionRme": 1.584086885577472
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Validation > XID",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 14349909.729334934,
+                  "rme": 0.11477506697510818,
+                  "withinActionRme": 2.971509823334646
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 3475347.785849645,
+                  "rme": 0.21657239378446805,
+                  "withinActionRme": 4.76090628670337
+                }
+              ]
+            },
+            {
+              "fullName": "__tests__/bench/compat.bench.ts > Decoding > Sqids (3 numbers, upstream blocklist)",
+              "benchmarks": [
+                {
+                  "name": "uniku",
+                  "rank": 1,
+                  "hz": 21412814.486742426,
+                  "rme": 0.19086433107725115,
+                  "withinActionRme": 0.5108692387138244
+                },
+                {
+                  "name": "npm",
+                  "rank": 2,
+                  "hz": 166025.6273802056,
+                  "rme": 0.19932342148316123,
+                  "withinActionRme": 2.9926422394851655
                 }
               ]
             }
