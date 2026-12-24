@@ -1,3 +1,4 @@
+import { copyBytes } from '../common/bytes'
 import { pool, reserveRandom } from '../common/random'
 import { isWritableRange } from '../common/validation'
 import { BufferError, InvalidInputError } from '../errors'
@@ -80,7 +81,7 @@ function v4<TBuf extends Uint8Array = Uint8Array>(options?: UuidV4Options, buf?:
   const output = buf ?? reusableBuf
   const outputOffset = buf ? offset : 0
   if (random) {
-    writeV4BytesUnchecked(random, 0, output, outputOffset)
+    writeV4BytesUnchecked(copyBytes(random, UUID_BYTES), 0, output, outputOffset)
   } else {
     writeV4BytesUnchecked(pool, reserveRandom(UUID_BYTES), output, outputOffset)
   }

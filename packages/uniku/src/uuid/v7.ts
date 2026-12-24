@@ -1,4 +1,5 @@
-import { HIGHEST_RANDOM, LOWEST_RANDOM } from '../common/bounds'
+import { HIGHEST_RANDOM, LOWEST_RANDOM, requireMsecs } from '../common/bounds'
+import { copyBytes } from '../common/bytes'
 import { pool, randomBytes, reserveRandom } from '../common/random'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
 import { BufferError, InvalidInputError } from '../errors'
@@ -121,6 +122,12 @@ function assertWritable(buf: Uint8Array, offset: number): void {
   }
 }
 
+function timestampRangeExhausted(): InvalidInputError {
+  return new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', 'The clock is outside the UUID v7 timestamp range', {
+    strategy: 'uuid',
+  })
+}
+
 function v7WithOptions<TBuf extends Uint8Array = Uint8Array>(
   options: UuidV7Options,
   buf?: TBuf,
@@ -145,7 +152,7 @@ function v7WithOptions<TBuf extends Uint8Array = Uint8Array>(
     })
   }
 
-  const rnds = optRandom ?? randomBytes(UUID_BYTES)
+  const rnds = optRandom ? copyBytes(optRandom, UUID_BYTES) : randomBytes(UUID_BYTES)
   const msecs = optMsecs ?? Date.now()
   // Derive a 31-bit sequence if not provided by the caller, matching the default hot path.
   const seq = counter ?? (rnds[6] << 23) | (rnds[7] << 16) | (rnds[8] << 8) | rnds[9]
@@ -179,6 +186,9 @@ function v7<TBuf extends Uint8Array = Uint8Array>(options?: UuidV7Options, buf?:
 
   // Update state (inlined for performance)
   if (now > state.msecs) {
+    if (now < 0 || now > MAX_MSECS) {
+      throw timestampRangeExhausted()
+    }
     state.seq = (pool[start + 6] << 23) | (pool[start + 7] << 16) | (pool[start + 8] << 8) | pool[start + 9]
     state.msecs = now
   } else {
@@ -189,9 +199,7 @@ function v7<TBuf extends Uint8Array = Uint8Array>(options?: UuidV7Options, buf?:
       // call fail closed rather than write a timestamp that silently wraps to zero.
       if (state.msecs >= MAX_MSECS) {
         state.seq = 0x7fffffff
-        throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', 'UUID v7 timestamp range is exhausted', {
-          strategy: 'uuid',
-        })
+        throw timestampRangeExhausted()
       }
       state.seq = 0
       state.msecs++
@@ -226,11 +234,11 @@ function timestamp(id: string): number {
 }
 
 function min(msecs: number): string {
-  return v7({ msecs, counter: 0, random: LOWEST_RANDOM })
+  return v7({ msecs: requireMsecs(msecs), counter: 0, random: LOWEST_RANDOM })
 }
 
 function max(msecs: number): string {
-  return v7({ msecs, counter: MAX_SEQ, random: HIGHEST_RANDOM })
+  return v7({ msecs: requireMsecs(msecs), counter: MAX_SEQ, random: HIGHEST_RANDOM })
 }
 
 function isValid(id: unknown): id is string {

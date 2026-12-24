@@ -1,5 +1,5 @@
-import { HIGHEST_RANDOM, LOWEST_RANDOM } from '../common/bounds'
-import { writeTimestamp32 } from '../common/bytes'
+import { HIGHEST_RANDOM, LOWEST_RANDOM, requireMsecs } from '../common/bounds'
+import { copyBytes, writeTimestamp32 } from '../common/bytes'
 import { pool, reserveRandom } from '../common/random'
 import { resolveTimestampSecs } from '../common/timestamp'
 import { isWritableRange } from '../common/validation'
@@ -137,7 +137,7 @@ function ksuidFn<TBuf extends Uint8Array = Uint8Array>(options?: KsuidOptions, b
   const output = buf ?? stringBuffer
   const outputOffset = buf ? offset : 0
   if (random) {
-    writeKsuidBytesUnchecked(timestamp, random, 0, output, outputOffset)
+    writeKsuidBytesUnchecked(timestamp, copyBytes(random, PAYLOAD_BYTES), 0, output, outputOffset)
   } else {
     writeKsuidBytesUnchecked(timestamp, pool, reserveRandom(PAYLOAD_BYTES), output, outputOffset)
   }
@@ -182,11 +182,11 @@ function timestamp(id: string): number {
 }
 
 function min(msecs: number): string {
-  return ksuidFn({ msecs, random: LOWEST_RANDOM })
+  return ksuidFn({ msecs: requireMsecs(msecs), random: LOWEST_RANDOM })
 }
 
 function max(msecs: number): string {
-  return ksuidFn({ msecs, random: HIGHEST_RANDOM })
+  return ksuidFn({ msecs: requireMsecs(msecs), random: HIGHEST_RANDOM })
 }
 
 /**

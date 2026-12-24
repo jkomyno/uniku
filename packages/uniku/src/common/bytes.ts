@@ -62,3 +62,8 @@ export function writeTimestamp32(buf: Uint8Array, offset: number, secs: number):
   buf[offset + 2] = (secs >>> 8) & 0xff
   buf[offset + 3] = secs & 0xff
 }
+
+/** Copy the first `count` caller-owned bytes, which may share memory with the output buffer. */
+export function copyBytes(bytes: Uint8Array, count: number): Uint8Array {
+  return new Uint8Array(bytes.subarray(0, count))
+}

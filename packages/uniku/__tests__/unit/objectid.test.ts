@@ -1,8 +1,5 @@
-import { ksuid } from '@/src/ksuid/ksuid'
 import { BufferError, InvalidInputError, objectid, ParseError } from '@/src/objectid/objectid'
-import { ulid } from '@/src/ulid/ulid'
 import { expectValidTypeGuard } from '../helpers/assertions'
-import { expectDistinctRandomSamples } from '../helpers/randomness'
 
 describe('objectid', () => {
   it('generates a valid ObjectID string', () => {
@@ -115,39 +112,32 @@ describe('objectid', () => {
     })
   })
 
-  it('draws an independent random field on the options path even when the shared pool is exhausted mid-call by the counter draw', () => {
-    // Regression: the options path used to hold a *view* into the shared random pool
-    // (`rng().subarray(0, 5)`) while a later randomUint32() call (for the default
-    // counter) could refill that same pool before the view was consumed, silently
-    // aliasing the embedded random bytes with whatever the pool held after refill.
-    // Interleaving with other generators maximizes pool-refill pressure between the
-    // random draw and the counter draw on each objectid({ msecs }) call.
-    const msecs = 1_700_000_000_000
-    expectDistinctRandomSamples({
-      count: 5_000,
-      randomBits: 40,
-      generate: () => {
-        ulid()
-        ksuid()
-        return objectid({ msecs })
-      },
+  it('keeps the random field of an options call when the counter draw refills the pool', async () => {
+    let fill = 0
+    vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((array) => {
+      if (array instanceof Uint8Array) array.fill(fill)
+      fill += 1
+      return array
     })
+    vi.resetModules()
+    const { objectid: freshObjectid } = await import('@/src/objectid/objectid')
+    const { randomBytes } = await import('@/src/common/random')
+    // Leave exactly the 5 bytes of the random field, so the counter needs a second pool.
+    randomBytes(4096 - 5)
+
+    expect(freshObjectid({ msecs: 0 })).toBe(`00000000${'00'.repeat(5)}${'01'.repeat(3)}`)
+    vi.restoreAllMocks()
   })
 
-  it('persists the random value across no-option calls even when the shared random pool is exhausted by other generators', () => {
-    const first = objectid()
-    const firstRandom = first.slice(8, 18) // bytes 4-8 as hex (10 chars)
+  it('keeps its persistent random field when the pool refills', async () => {
+    vi.resetModules()
+    const { objectid: freshObjectid } = await import('@/src/objectid/objectid')
+    const { randomBytes } = await import('@/src/common/random')
 
-    // Exhaust and refill the shared random pool many times via other generators.
-    for (let i = 0; i < 64; i += 1) {
-      ulid()
-      ksuid()
-    }
+    const first = freshObjectid().slice(8, 18)
+    randomBytes(4096)
 
-    const second = objectid()
-    const secondRandom = second.slice(8, 18)
-
-    expect(secondRandom).toBe(firstRandom)
+    expect(freshObjectid().slice(8, 18)).toBe(first)
   })
 
   describe('isValid', () => {

@@ -123,11 +123,15 @@ describe('timestamp bounds', () => {
   })
 
   it('does not advance the monotonic sequence', () => {
-    const before = ulid.toBytes(ulid())
-    ulid.max(ulid.timestamp(ulid.fromBytes(before)))
-    const after = ulid.toBytes(ulid())
+    vi.spyOn(Date, 'now').mockReturnValue(1_702_387_456_789)
+    // The last byte of consecutive IDs differs by one, modulo a carry.
+    const lastByte = (id: string) => ulid.toBytes(id)[15]
+    const before = ulid()
+    ulid.min(1_702_387_456_789)
+    ulid.max(1_702_387_456_789)
 
-    expect(ulid.fromBytes(before) < ulid.fromBytes(after)).toBe(true)
+    expect(lastByte(ulid())).toBe((lastByte(before) + 1) % 256)
+    vi.restoreAllMocks()
   })
 
   it.each(FORMATS)('$name rejects a timestamp it cannot store', ({ min, max }) => {
@@ -135,5 +139,9 @@ describe('timestamp bounds', () => {
 
     expect(() => min(-1)).toThrow(failure)
     expect(() => max(Number.NaN)).toThrow(failure)
+    // @ts-expect-error A missing timestamp must not fall back to the current time.
+    expect(() => min(undefined)).toThrow(failure)
+    // @ts-expect-error Same for the upper bound.
+    expect(() => max(undefined)).toThrow(failure)
   })
 })

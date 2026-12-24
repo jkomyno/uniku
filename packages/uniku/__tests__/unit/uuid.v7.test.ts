@@ -226,6 +226,15 @@ describe('uuidv7', () => {
       expect(compareBytes(freshUuidV7.toBytes(first), freshUuidV7.toBytes(second))).toBeLessThan(0)
     })
 
+    it('rejects a clock past 48 bits and recovers with it', async () => {
+      const { uuidv7: freshUuidV7 } = await importFreshUuidV7Module()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(MAX_MSECS + 1)
+      expect(() => freshUuidV7()).toThrow(expect.objectContaining({ code: 'TIMESTAMP_OUT_OF_RANGE' }))
+
+      clock.mockReturnValue(1_702_387_456_789)
+      expect(freshUuidV7.timestamp(freshUuidV7())).toBe(1_702_387_456_789)
+    })
+
     it('fails closed instead of wrapping the timestamp past 48 bits', async () => {
       const { uuidv7: freshUuidV7 } = await importUuidV7AtLastCounter()
       vi.spyOn(Date, 'now').mockReturnValue(MAX_MSECS)

@@ -1,5 +1,5 @@
 import { alphabetCodes, encodeBase32 } from '../common/base32'
-import { HIGHEST_RANDOM, LOWEST_RANDOM } from '../common/bounds'
+import { HIGHEST_RANDOM, LOWEST_RANDOM, requireMsecs } from '../common/bounds'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
 import { BufferError, InvalidInputError, ParseError } from '../errors'
 import { formatUuidUnchecked, isUuidVersion7, parseUuidFor } from '../uuid/common/uuid'
@@ -295,11 +295,11 @@ function timestamp(id: string): number {
 }
 
 function min<TPrefix extends string>(prefix: TPrefix, msecs: number): TypeidString<TPrefix> {
-  return typeidFn(prefix, { msecs, counter: 0, random: LOWEST_RANDOM })
+  return typeidFn(prefix, { msecs: requireMsecs(msecs), counter: 0, random: LOWEST_RANDOM })
 }
 
 function max<TPrefix extends string>(prefix: TPrefix, msecs: number): TypeidString<TPrefix> {
-  return typeidFn(prefix, { msecs, counter: MAX_COUNTER, random: HIGHEST_RANDOM })
+  return typeidFn(prefix, { msecs: requireMsecs(msecs), counter: MAX_COUNTER, random: HIGHEST_RANDOM })
 }
 
 function prefix(id: string): string {

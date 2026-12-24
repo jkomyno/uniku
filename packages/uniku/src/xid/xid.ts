@@ -1,5 +1,5 @@
-import { HIGHEST_RANDOM, LOWEST_RANDOM } from '../common/bounds'
-import { writeTimestamp32 } from '../common/bytes'
+import { HIGHEST_RANDOM, LOWEST_RANDOM, requireMsecs } from '../common/bounds'
+import { copyBytes, writeTimestamp32 } from '../common/bytes'
 import { randomBytes, randomUint32 } from '../common/random'
 import { resolveTimestampSecs } from '../common/timestamp'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
@@ -124,7 +124,7 @@ function xidFn<TBuf extends Uint8Array = Uint8Array>(options?: XidOptions, buf?:
   if (options?.machineId === undefined || options.processId === undefined) {
     initializeIdentity()
   }
-  const machineId = options?.machineId ?? state.machineId!
+  const machineId = options?.machineId ? copyBytes(options.machineId, MACHINE_ID_BYTES) : state.machineId!
   const processId = options?.processId ?? state.processId!
   const counter = options?.counter ?? nextCounter()
 
@@ -156,11 +156,16 @@ function timestamp(id: string): number {
 }
 
 function min(msecs: number): string {
-  return xidFn({ msecs, machineId: LOWEST_RANDOM, processId: 0, counter: 0 })
+  return xidFn({ msecs: requireMsecs(msecs), machineId: LOWEST_RANDOM, processId: 0, counter: 0 })
 }
 
 function max(msecs: number): string {
-  return xidFn({ msecs, machineId: HIGHEST_RANDOM, processId: MAX_PROCESS_ID, counter: MAX_COUNTER })
+  return xidFn({
+    msecs: requireMsecs(msecs),
+    machineId: HIGHEST_RANDOM,
+    processId: MAX_PROCESS_ID,
+    counter: MAX_COUNTER,
+  })
 }
 
 function isValid(id: unknown): id is string {

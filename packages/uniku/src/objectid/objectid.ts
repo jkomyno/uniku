@@ -1,5 +1,5 @@
-import { HIGHEST_RANDOM, LOWEST_RANDOM } from '../common/bounds'
-import { writeTimestamp32 } from '../common/bytes'
+import { HIGHEST_RANDOM, LOWEST_RANDOM, requireMsecs } from '../common/bounds'
+import { copyBytes, writeTimestamp32 } from '../common/bytes'
 import { randomBytes, randomUint32 } from '../common/random'
 import { resolveTimestampSecs } from '../common/timestamp'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
@@ -161,7 +161,7 @@ function objectIdFn<TBuf extends Uint8Array = Uint8Array>(
     // `state` (see KTD2). This is what makes options-based generation deterministic
     // when all three fields are supplied.
     secs = optSecs ?? Math.floor(Date.now() / 1000)
-    random = optRandom ?? randomBytes(RANDOM_BYTES)
+    random = optRandom ? copyBytes(optRandom, RANDOM_BYTES) : randomBytes(RANDOM_BYTES)
     counter = optCounter ?? randomUint32() & MAX_COUNTER
   } else {
     // Lazily initialize persistent state on first no-option call.
@@ -236,11 +236,11 @@ function timestamp(id: string): number {
 }
 
 function min(msecs: number): string {
-  return objectIdFn({ msecs, counter: 0, random: LOWEST_RANDOM })
+  return objectIdFn({ msecs: requireMsecs(msecs), counter: 0, random: LOWEST_RANDOM })
 }
 
 function max(msecs: number): string {
-  return objectIdFn({ msecs, counter: MAX_COUNTER, random: HIGHEST_RANDOM })
+  return objectIdFn({ msecs: requireMsecs(msecs), counter: MAX_COUNTER, random: HIGHEST_RANDOM })
 }
 
 /**

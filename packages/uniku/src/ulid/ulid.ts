@@ -1,4 +1,4 @@
-import { HIGHEST_RANDOM, LOWEST_RANDOM } from '../common/bounds'
+import { HIGHEST_RANDOM, LOWEST_RANDOM, requireMsecs } from '../common/bounds'
 import { incrementBytesInPlace, writeTimestamp48 } from '../common/bytes'
 import { pool, randomBytes, reserveRandom } from '../common/random'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
@@ -63,6 +63,12 @@ let lastMsecs = -Infinity
 const lastBytes = new Uint8Array(ULID_BYTES)
 const lastRandom = lastBytes.subarray(TIMESTAMP_BYTES)
 
+function timestampRangeExhausted(): InvalidInputError {
+  return new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', 'The clock is outside the ULID timestamp range', {
+    strategy: 'ulid',
+  })
+}
+
 /** Advance `lastBytes` to the next ULID in the monotonic sequence. */
 function advanceSequence(): void {
   /**
@@ -76,6 +82,9 @@ function advanceSequence(): void {
   const now = Date.now()
 
   if (now > lastMsecs) {
+    if (now < 0 || now > MAX_MSECS) {
+      throw timestampRangeExhausted()
+    }
     const start = reserveRandom(RANDOM_BYTES)
     for (let i = 0; i < RANDOM_BYTES; i += 1) {
       lastRandom[i] = pool[start + i]
@@ -98,9 +107,7 @@ function advanceSequence(): void {
     // saturated so every further call fails closed, rather than emitting a timestamp that
     // does not fit and that `isValid()` would reject.
     lastRandom.fill(0xff)
-    throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', 'ULID timestamp range is exhausted', {
-      strategy: 'ulid',
-    })
+    throw timestampRangeExhausted()
   }
   lastMsecs += 1
   writeTimestamp48(lastBytes, 0, lastMsecs)
@@ -162,11 +169,11 @@ function ulidFn<TBuf extends Uint8Array = Uint8Array>(options?: UlidOptions, buf
 }
 
 function min(msecs: number): string {
-  return ulidFn({ msecs, random: LOWEST_RANDOM })
+  return ulidFn({ msecs: requireMsecs(msecs), random: LOWEST_RANDOM })
 }
 
 function max(msecs: number): string {
-  return ulidFn({ msecs, random: HIGHEST_RANDOM })
+  return ulidFn({ msecs: requireMsecs(msecs), random: HIGHEST_RANDOM })
 }
 
 function isValid(id: unknown): id is string {

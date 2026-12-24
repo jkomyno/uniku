@@ -106,7 +106,7 @@ function createFingerprint(): string {
 // --- Random function factory ---
 
 /**
- * Get a random number in [0, 1) using CUID2's own random pool.
+ * Get a random number in [0, 1) from the shared random pool.
  */
 function getCryptoRandom(): number {
   return randomUint32() / 0x100000000
