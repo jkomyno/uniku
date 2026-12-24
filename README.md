@@ -80,20 +80,23 @@ result === destination
 
 | Modules | Public API |
 | --- | --- |
-| `uuid/v7`, `ulid`, `ksuid`, `objectid`, `xid` | Callable, buffer write, `toBytes()`, `fromBytes()`, `timestamp()`, `isValid()`, `NIL`, `MAX` |
+| `uuid/v7`, `ulid`, `ksuid`, `objectid`, `xid` | Callable, buffer write, `toBytes()`, `fromBytes()`, `timestamp()`, `min()`, `max()`, `isValid()`, `NIL`, `MAX` |
 | `uuid/v4` | Callable, buffer write, `toBytes()`, `fromBytes()`, `isValid()`, `NIL`, `MAX` |
 | `uuid/v5` | Name-based callable, buffer write, `namespace()`, `toBytes()`, `fromBytes()`, `isValid()`, `DNS`, `URL`, `OID`, `X500`, `NIL`, `MAX` |
 | `uuid/v8` | 16-byte payload, buffer write, `toBytes()`, `fromBytes()`, `isValid()`, `NIL`, `MAX` |
-| `typeid` | Prefix-first callable, buffer write, `toBytes()`, `fromBytes()`, `toUuid()`, `fromUuid()`, `timestamp()`, `prefix()`, `suffix()`, `isValid()` |
-| `tsid` | `bigint` primary value, buffer write, `toBytes()`, `fromBytes()`, `toString()`, `fromString()`, `timestamp()`, `isValid()`, `NIL`, `MAX` |
-| `cuid/v2`, `nanoid` | Callable and `isValid()` only |
+| `typeid` | Prefix-first callable, buffer write, `toBytes()`, `fromBytes()`, `toUuid()`, `fromUuid()`, `timestamp()`, `min()`, `max()`, `prefix()`, `suffix()`, `isValid()` |
+| `tsid` | `bigint` primary value, buffer write, `toBytes()`, `fromBytes()`, `toString()`, `fromString()`, `timestamp()`, `min()`, `max()`, `create()`, `isValid()`, `NIL`, `MAX` |
+| `nanoid` | Callable, `isValid()`, `create()` |
+| `cuid/v2` | Callable and `isValid()` only |
 | `sqid` | Numeric tuple, `decode()`, `isValid()`, `create()` |
+| `uuid` | No generator. `isValid()`, `version()`, `toBytes()`, `fromBytes()`, `NIL`, and `MAX` for UUIDs of any version |
 
 Open the [generator reference](https://jkomyno.github.io/uniku/docs/reference/entry-points/) for complete signatures, options, constants, and examples.
 
 There are no barrel exports:
 
 ```ts
+import { uuid } from 'uniku/uuid'
 import { uuidv4 } from 'uniku/uuid/v4'
 import { uuidv5 } from 'uniku/uuid/v5'
 import { uuidv7 } from 'uniku/uuid/v7'

@@ -174,6 +174,12 @@ describe('ID generators on Cloudflare Workers', () => {
     })
   })
 
+  it('reads the version of UUIDs from any generator', async () => {
+    const response = await SELF.fetch('http://localhost/uuid/versions')
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ v4: 4, v7: 7, nil: 0 })
+  })
+
   it('round-trips the padded Sqids specification vector', async () => {
     const response = await SELF.fetch('http://localhost/sqid/vector')
     expect(response.status).toBe(200)

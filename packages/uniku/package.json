@@ -53,6 +53,11 @@
     "registry": "https://registry.npmjs.org/",
     "access": "public",
     "exports": {
+      "./uuid": {
+        "types": "./build/uuid/uuid.d.mts",
+        "import": "./build/uuid/uuid.mjs",
+        "default": "./build/uuid/uuid.mjs"
+      },
       "./uuid/v4": {
         "types": "./build/uuid/v4.d.mts",
         "import": "./build/uuid/v4.mjs",
@@ -142,6 +147,14 @@
     "README.md"
   ],
   "exports": {
+    "./uuid": {
+      "types": "./build/uuid/uuid.d.mts",
+      "import": {
+        "@jkomyno/source": "./src/uuid/uuid.ts",
+        "default": "./build/uuid/uuid.mjs"
+      },
+      "default": "./build/uuid/uuid.mjs"
+    },
     "./uuid/v4": {
       "types": "./build/uuid/v4.d.mts",
       "import": {

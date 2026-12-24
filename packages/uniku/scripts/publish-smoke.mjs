@@ -222,6 +222,11 @@ const assertInstalledConsumer = (tarballPath, tempDir) => {
       throw new Error('uniku/uuid/v8 did not reproduce the RFC 9562 Appendix B.2 test vector.');
     }
 
+    const { uuid } = await import('uniku/uuid');
+    if (uuid.version(uuidv8(v8Payload)) !== 8) {
+      throw new Error('uniku/uuid did not read the version of a UUID v8.');
+    }
+
     const { sqid } = await import('uniku/sqid');
     if (sqid([1, 2, 3]) !== '86Rf07') {
       throw new Error('uniku/sqid did not reproduce the Sqids specification test vector.');
