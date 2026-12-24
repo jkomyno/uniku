@@ -6,7 +6,7 @@ icon: Milestone
 
 uniku v1 keeps its canonical identifier formats stable while finalizing its pre-v1 entry points and machine-readable error contract.
 
-`uniku@0.9.0` is the latest stable release with the deprecated aliases. This candidate includes its fixes and requires Node.js 22.12.0 or newer, matching the stable release.
+`uniku@0.10.0` is the latest stable release with the deprecated aliases. This candidate includes its fixes and requires Node.js 22.12.0 or newer, matching the stable release.
 
 ## Move CUID v2 to the versioned entry point
 
@@ -126,6 +126,19 @@ throws `TIMESTAMP_OUT_OF_RANGE` instead, because borrowing the next millisecond
 would no longer fit.
 
 `CONFLICTING_OPTIONS` is also removed. Once `secs`, `seq`, and object-form Nanoid `size` are gone, none of the supported option pairs conflict. Remove branches that match this code.
+
+### Error classes that changed
+
+Two TypeID failures moved to the class that other generators already use for the same fault. The codes stay the same.
+
+- A TypeID string with a bad prefix throws `ParseError` instead of `InvalidInputError`. This covers `toBytes()`, `toUuid()`, `timestamp()`, `prefix()`, and `suffix()`. A bad `prefix` argument still throws `InvalidInputError`.
+- `typeid.fromBytes()` with a length other than 16 bytes throws `BufferError` instead of `InvalidInputError`.
+
+One code changed. A TypeID suffix that starts with a character outside the alphabet now reports `INVALID_CHAR` instead of `VALUE_OUT_OF_RANGE`.
+
+## Empty options keep ordering
+
+`uuidv7({})`, `ulid({})`, `typeid('user', {})`, and `objectid({})` used to skip the ordering state and return an independent random ID. They now behave like a call without options. Options whose values are all `undefined` behave the same way. If you relied on independent IDs, pass explicit `random` bytes.
 
 ## What remains stable
 

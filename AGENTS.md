@@ -1,6 +1,6 @@
 # AGENTS.md
 
-A TypeScript library providing multiple unique ID generation strategies (UUID v4/v5/v7, ULID, CUID2, Nanoid, KSUID) that works across all JavaScript runtimes.
+A TypeScript library providing multiple unique ID generation strategies (UUID v4/v5/v7/v8, ULID, TypeID, CUID2, Nanoid, Sqids, KSUID, ObjectID, XID, TSID) that works across all JavaScript runtimes.
 
 ## Commands
 
@@ -48,8 +48,9 @@ Current child guidance:
 
 ## Key Concepts
 
-- **Time-ordered IDs** (uuidv7, ulid, ksuid): Maintain module-level state for monotonic sequencing
-- **Random byte pooling**: Pre-allocated buffers for performance
+- **Monotonic IDs** (uuidv7, ulid, typeid, tsid): Module-level state keeps IDs increasing when the clock stalls or moves back. objectid and xid keep a wrapping counter instead, and ksuid keeps no state. `__tests__/unit/monotonic-state.test.ts` replays each state machine against a reference model
+- **Random byte pooling**: Every generator draws from one 4 KB pool in `src/common/random.ts`. Read `pool` at the offset `reserveRandom()` returns, and use it before anything else can refill the pool
+- **String building**: Build an ID with one `String.fromCharCode` call. V8 defers `+=` concatenation and pays for it when the ID is first read, and a slice of a larger string keeps that string in memory
 - **Tree-shakeable**: Each generator is a separate entry point
 - **Effect CLI**: `packages/cli` uses Effect 4.1 (`effect@4.1.x`, every Effect package pinned to the same exact version — no `^` ranges). Each command lives in `src/commands/<name>/` as a `<name>.cmd.ts` definition plus a `<name>.handler.ts`; a group's subcommands live in `<group>/<sub>/<group>.<sub>.*.ts`. Read `.agents/skills/effect-v4` before any Effect work in the CLI; verify APIs against `repos/effect` (checked out at the matching `effect@` tag) and the installed pin. Never use Effect v3 packages (`@effect/cli`, `@effect/platform`) — they have no v4 equivalents.
 

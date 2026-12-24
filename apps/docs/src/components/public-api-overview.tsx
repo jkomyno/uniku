@@ -38,12 +38,20 @@ const publicApiFamilies: readonly PublicApiFamily[] = [
   },
   {
     callStyle: 'Callable',
-    generators: ['cuid-v2', 'nanoid'],
+    generators: ['nanoid'],
+  },
+  {
+    callStyle: 'Callable',
+    generators: ['cuid-v2'],
     only: true,
   },
   {
     callStyle: 'Numeric tuple',
     generators: ['sqid'],
+  },
+  {
+    callStyle: 'No generator',
+    generators: ['uuid'],
   },
 ]
 
@@ -53,11 +61,13 @@ type PublicApiSurface = {
 }
 
 function publicApiSurface(generator: GeneratorId): PublicApiSurface {
-  const [call, ...helpers] = generatorApis[generator].members
-  if (!call) throw new Error(`Missing callable API for ${generator}`)
+  const { callable, members } = generatorApis[generator]
+  const [first, ...rest] = members
+  if (!first) throw new Error(`Missing API members for ${generator}`)
+  const helpers = callable ? rest : members
 
   return {
-    hasBufferCall: call.signatures.some((signature) => signature.text.includes('buf:')),
+    hasBufferCall: callable && first.signatures.some((signature) => signature.text.includes('buf:')),
     helpers: helpers.map((helper) => helper.name),
   }
 }

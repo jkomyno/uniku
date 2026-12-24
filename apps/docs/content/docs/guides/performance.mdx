@@ -12,6 +12,10 @@ uniku. Application performance still depends on where and how IDs are created.
 Treat every ratio on this page as an order of magnitude, not a guarantee. Read
 [how to read these numbers](#how-to-read-these-numbers) before quoting one.
 
+**This snapshot predates `uniku@1.0.0-rc.2`.** That release replaced the string
+encoders and the random pooling, and the benchmark now reads every ID it times.
+The ratios below describe the older code until a new CI run replaces them.
+
 ## Generation speed
 
 The ratios below come from a [four-repetition CI run](https://github.com/jkomyno/uniku/actions/runs/44526064575)
@@ -23,7 +27,7 @@ repetitions, as `bench-summary` prints it in the `Spread` column.
 
 | Generator | Reference | uniku / reference | What the row actually compares |
 | --- | --- | ---: | --- |
-| UUID v4 | `uuid@14.0.3` | 1.3× (±15%) | Same native primitive behind two wrappers (see below) |
+| UUID v4 | `uuid@14.0.3` | 1.3× (±15%) | The same native call behind two wrappers in this snapshot (see below) |
 | UUID v5 (short name) | `uuid@14.0.3` | 4.9× (±4%) | SHA-1 over a 15-byte name |
 | UUID v5 (256-char name) | `uuid@14.0.3` | 2.3× (±4%) | SHA-1 over a 256-byte name |
 | UUID v7 | `uuid@14.0.3` | 7.2× (±3%) | Both encode timestamp, counter, and random tail |
@@ -52,15 +56,11 @@ rolling baseline. No figure comes from an unpublished local run. Re-running the
 commands below on your own hardware is the only way to get a number that applies
 to your hardware, so treat the table as a shape, not a scoreboard.
 
-**The UUID v4 row compares two wrappers, not two algorithms.** Both sides end in
-the same native call, but not by the same route: uniku resolves
-`crypto.randomUUID` once at module load and calls the bound function, while
-`uuid@14.0.3` re-reads `crypto.randomUUID` on every invocation. Measured on a
-per-call basis that is zero property reads against two. So this row measures
-wrapper overhead on top of a shared native primitive. That is a real cost that
-callers pay, but it is not evidence that uniku generates UUIDs faster, and it is
-not a noise control. It is also the row with the widest spread across the run's
-repetitions (±15%).
+**The UUID v4 row compares two wrappers, not two algorithms.** In this snapshot
+both sides end in `crypto.randomUUID`, so the row measures wrapper overhead. It is
+also the row with the widest spread across the run's repetitions (±15%). Since
+`1.0.0-rc.2`, uniku builds UUID v4 from its own random pool instead. That is
+faster on Node.js and slower on Bun, whose native `crypto.randomUUID` is quick.
 
 **Three rows are not like-for-like on work done.** The TypeID, KSUID, and TSID rows
 compare uniku returning its primary value directly against a reference that
@@ -108,6 +108,10 @@ records the mean time per call. The fastest rows take tens of nanoseconds per
 call, close to the timer's resolution, so timing one call at a time would mostly
 measure the timer and the harness.
 
+The harness reads one character of every ID. V8 defers string concatenation until
+something reads the string, so a benchmark that ignores its IDs reports a
+concatenating generator as faster than callers find it.
+
 The Sqids compatibility rows use the same 560-word blocklist from `sqids@0.3.0`
 in both implementations. They reuse the configured encoders across iterations.
 Encoding and canonical validation include blocklist matching.
@@ -141,19 +145,22 @@ level 9:
 
 | Import | Minified + gzipped |
 | --- | ---: |
-| `uniku/uuid/v4` | ~1.2 KB |
-| `uniku/uuid/v5` | ~1.8 KB |
-| `uniku/uuid/v7` | ~1.7 KB |
+| `uniku/uuid` | ~1.1 KB |
+| `uniku/uuid/v4` | ~1.4 KB |
+| `uniku/uuid/v5` | ~1.9 KB |
+| `uniku/uuid/v7` | ~2.0 KB |
+| `uniku/uuid/v8` | ~1.3 KB |
 | `uniku/ulid` | ~1.9 KB |
-| `uniku/typeid` | ~2.9 KB |
-| `uniku/cuid/v2` | ~1.0 KB |
-| `uniku/nanoid` | ~1.2 KB |
-| `uniku/ksuid` | ~1.5 KB |
+| `uniku/typeid` | ~3.1 KB |
+| `uniku/cuid/v2` | ~999 B |
+| `uniku/nanoid` | ~1.3 KB |
+| `uniku/sqid` | ~1.8 KB |
+| `uniku/ksuid` | ~1.6 KB |
 | `uniku/objectid` | ~1.6 KB |
 | `uniku/tsid` | ~1.7 KB |
-| `uniku/xid` | ~2.1 KB |
-| `uniku/errors` | ~445 B |
-| `uniku/generators` | ~101 B |
+| `uniku/xid` | ~2.0 KB |
+| `uniku/errors` | ~439 B |
+| `uniku/generators` | ~104 B |
 
 These numbers are reproducible byte-for-byte with `pnpm bundle:summary`.
 

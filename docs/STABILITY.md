@@ -10,9 +10,11 @@ The library may reach `1.0.0` while the CLI remains on `0.x`.
 
 The `uniku@1.x` public entry points are:
 
+- `uniku/uuid`
 - `uniku/uuid/v4`
 - `uniku/uuid/v5`
 - `uniku/uuid/v7`
+- `uniku/uuid/v8`
 - `uniku/ulid`
 - `uniku/typeid`
 - `uniku/cuid/v2`
@@ -47,7 +49,7 @@ version and are removed only in the next major version.
 
 ### v1 release candidate contract
 
-`uniku@0.9.0` is the latest stable release with the deprecated `secs`, `seq`, and
+`uniku@0.10.0` is the latest stable release with the deprecated `secs`, `seq`, and
 object-form Nanoid `size` aliases. The v1 release candidate removes them. The release
 candidate exposes only the canonical v1 spellings:
 
@@ -75,7 +77,10 @@ The v1 compatibility matrix covers:
 - current stable Chromium and compatible evergreen browsers.
 
 Other runtimes that implement the same standards may work, but are not part of
-the tested compatibility promise. Runtime support refers to the library. The
+the tested compatibility promise. React Native is one of them. Its Hermes engine
+has no `crypto.getRandomValues`, so an application must install a polyfill such
+as `react-native-get-random-values` before it generates an ID. uniku reads
+`globalThis.crypto` on first use, so the polyfill may load after uniku. Runtime support refers to the library. The
 standalone CLI supports macOS x64/arm64 and Linux x64/arm64. Windows binaries
 are out of scope.
 
@@ -116,13 +121,20 @@ Caller-owned random byte arrays and destination buffers have distinct rules:
 - an explicitly supplied destination buffer is mutated only inside the
   requested byte range;
 - generator state is bypassed when explicit deterministic options are
-  supplied.
+  supplied. Options that set nothing, such as `{}` or `{ msecs: undefined }`,
+  behave like no options.
 
 ### Errors
 
 Public failures use `InvalidInputError`, `ParseError`, or `BufferError` from
 `uniku/errors`. Their `_tag` and `code` fields are machine-readable API. Error
 messages help people diagnose a failure but may be clarified in minor releases.
+
+The class says where the fault is. A bad argument or option throws
+`InvalidInputError`, a malformed ID string throws `ParseError`, and a byte array
+or buffer that cannot hold an ID throws `BufferError`. A bad prefix therefore
+throws `InvalidInputError` from `typeid('User')` and `ParseError` from
+`typeid.toBytes('User_…')`, with the same code.
 
 `ERROR_CODES` is the authoritative runtime catalog, and `ErrorCode` is its
 derived string-literal union. Every catalogued error code is stable throughout
@@ -149,9 +161,15 @@ requires 2^24 IDs from one process inside one second.
 - TSID keeps its node ID, clock, and counter when only `node`, `nodeBits`, or
   `epoch` is configured, including an empty options object. Its stateful calls
   share one sequence per isolate and advance virtual time on counter overflow.
-  An explicit `msecs` or `counter` bypasses that sequence.
+  Generators from `tsid.create()` share that same sequence. An explicit `msecs`
+  or `counter` bypasses it.
 - UUID v7, ULID, and ObjectID bypass their default state when given explicit
   options. XID retains its shared counter unless `counter` is supplied.
+- KSUID keeps no ordering state. IDs made in the same second sort randomly, as
+  the format specifies.
+
+`min(msecs)` and `max(msecs)` return the lowest and highest ID that a format can
+store for a timestamp. They never read or advance generator state.
 
 Monotonicity is process-local. It does not coordinate independent machines or
 isolates.

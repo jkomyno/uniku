@@ -1,0 +1,22 @@
+---
+title: UUID (any version)
+description: Validate, inspect, and convert UUIDs that come from other systems.
+icon: Fingerprint
+---
+
+`uniku/uuid` handles UUIDs you did not generate. Use it where your application accepts a UUID without choosing its version, such as a webhook payload or an imported row.
+
+```ts
+import { uuid } from 'uniku/uuid'
+
+uuid.isValid('6ba7b810-9dad-11d1-80b4-00c04fd430c8') // true
+uuid.version('6ba7b810-9dad-11d1-80b4-00c04fd430c8') // 1
+```
+
+`isValid()` accepts versions 1 through 8 with the RFC 9562 variant, plus the `NIL` and `MAX` UUIDs. When you require one version, use that generator's own check, such as `uuidv7.isValid()`.
+
+`version()` returns 0 for `NIL` and 15 for `MAX`, which are the bits those two UUIDs carry. It throws a `ParseError` for any string that `isValid()` rejects.
+
+This entry point does not generate IDs. Import [UUID v4](/docs/reference/uuid-v4), [v5](/docs/reference/uuid-v5), [v7](/docs/reference/uuid-v7), or [v8](/docs/reference/uuid-v8) for that. uniku does not generate UUID v1, v3, or v6: v7 replaces v1 and v6, and v5 replaces v3.
+
+<ApiReference generator="uuid" />
