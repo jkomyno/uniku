@@ -49,13 +49,8 @@ type XidState = {
 
 const state: XidState = { machineId: undefined, processId: undefined, counter: undefined }
 
-/** Copy pooled bytes before another random draw can refill their backing pool. */
-function freshRandom(count: number): Uint8Array {
-  return randomBytes(count).slice()
-}
-
 function initializeIdentity(): void {
-  if (state.machineId === undefined) state.machineId = freshRandom(MACHINE_ID_BYTES)
+  if (state.machineId === undefined) state.machineId = randomBytes(MACHINE_ID_BYTES)
   if (state.processId === undefined) state.processId = randomUint32() & MAX_PROCESS_ID
 }
 

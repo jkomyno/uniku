@@ -1,3 +1,4 @@
+import { HEX_CODES, HEX_VALUES } from '../common/hex'
 import { BufferError, ParseError } from '../errors'
 
 /**
@@ -12,32 +13,8 @@ import { BufferError, ParseError } from '../errors'
  * String format: 24 characters of hex
  */
 
-const HEX_CHARS = '0123456789abcdef'
 const OBJECTID_BYTES = 12
 const OBJECTID_STRING_LEN = 24
-
-// Pre-computed encode table: byte value (0-255) -> 2-char lowercase hex string.
-const ENCODE_TABLE: string[] = Array.from(
-  { length: 256 },
-  (_, byte) => HEX_CHARS[(byte >> 4) & 0xf] + HEX_CHARS[byte & 0xf],
-)
-
-// Pre-computed decode table covering every UTF-16 code unit charCodeAt can
-// return, so lookups never go out of bounds and a single `=== 255` check
-// rejects invalid input (including non-ASCII) without a per-character range
-// check. Costs 64 KiB once at module load; valid inputs only touch the first
-// 128 bytes, so cache behavior is unaffected.
-// Note: unlike Base62, hex decoding is case-insensitive - 'a' and 'A' both decode to 10.
-const DECODING = new Uint8Array(65536)
-DECODING.fill(255) // 255 = invalid marker
-
-for (let i = 0; i <= 9; i += 1) {
-  DECODING['0'.charCodeAt(0) + i] = i
-}
-for (let i = 0; i < 6; i += 1) {
-  DECODING['a'.charCodeAt(0) + i] = 10 + i
-  DECODING['A'.charCodeAt(0) + i] = 10 + i
-}
 
 /**
  * Encode 12 ObjectID bytes to a 24-character lowercase hex string.
@@ -51,11 +28,47 @@ export function encodeObjectIdHex(bytes: Uint8Array): string {
     )
   }
 
-  let encoded = ''
-  for (let i = 0; i < OBJECTID_BYTES; i += 1) {
-    encoded += ENCODE_TABLE[bytes[i]]
-  }
-  return encoded
+  const byte0 = HEX_CODES[bytes[0]]
+  const byte1 = HEX_CODES[bytes[1]]
+  const byte2 = HEX_CODES[bytes[2]]
+  const byte3 = HEX_CODES[bytes[3]]
+  const byte4 = HEX_CODES[bytes[4]]
+  const byte5 = HEX_CODES[bytes[5]]
+  const byte6 = HEX_CODES[bytes[6]]
+  const byte7 = HEX_CODES[bytes[7]]
+  const byte8 = HEX_CODES[bytes[8]]
+  const byte9 = HEX_CODES[bytes[9]]
+  const byte10 = HEX_CODES[bytes[10]]
+  const byte11 = HEX_CODES[bytes[11]]
+
+  // Building the string in one call matters: V8 defers concatenation, then pays for it when the
+  // ID is first read.
+  return String.fromCharCode(
+    byte0 >> 8,
+    byte0 & 0xff,
+    byte1 >> 8,
+    byte1 & 0xff,
+    byte2 >> 8,
+    byte2 & 0xff,
+    byte3 >> 8,
+    byte3 & 0xff,
+    byte4 >> 8,
+    byte4 & 0xff,
+    byte5 >> 8,
+    byte5 & 0xff,
+    byte6 >> 8,
+    byte6 & 0xff,
+    byte7 >> 8,
+    byte7 & 0xff,
+    byte8 >> 8,
+    byte8 & 0xff,
+    byte9 >> 8,
+    byte9 & 0xff,
+    byte10 >> 8,
+    byte10 & 0xff,
+    byte11 >> 8,
+    byte11 & 0xff,
+  )
 }
 
 /**
@@ -74,8 +87,8 @@ export function decodeObjectIdHex(str: string): Uint8Array {
   for (let i = 0; i < OBJECTID_BYTES; i += 1) {
     const hiIndex = i * 2
     const loIndex = hiIndex + 1
-    const hi = DECODING[str.charCodeAt(hiIndex)]
-    const lo = DECODING[str.charCodeAt(loIndex)]
+    const hi = HEX_VALUES[str.charCodeAt(hiIndex)]
+    const lo = HEX_VALUES[str.charCodeAt(loIndex)]
 
     if (hi === 255) {
       throw new ParseError('INVALID_CHAR', `Invalid ObjectID character: ${str[hiIndex]}`, { strategy: 'objectid' })

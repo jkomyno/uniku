@@ -1,4 +1,4 @@
-import { rng } from '../common/random'
+import { pool, randomBytes, reserveRandom } from '../common/random'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
 import { BufferError, InvalidInputError } from '../errors'
 import { formatUuid, formatUuidUnchecked, isNilOrMaxBytes, isUuidVersion7, parseUuid } from './common/uuid'
@@ -74,7 +74,15 @@ type V7State = {
  */
 const state: V7State = { msecs: -Infinity, seq: 0 }
 
-function writeV7BytesUnchecked(rnds: Uint8Array, msecs: number, seq: number, buf: Uint8Array, offset: number): void {
+/** Write a UUID v7 whose random tail is the 16-byte block of `rnds` starting at `start`. */
+function writeV7BytesUnchecked(
+  rnds: Uint8Array,
+  start: number,
+  msecs: number,
+  seq: number,
+  buf: Uint8Array,
+  offset: number,
+): void {
   // Keep this inline on the UUID v7 hot path. Using writeTimestamp48() here
   // benchmarked slower than the direct byte writes.
   buf[offset++] = (msecs / 0x10000000000) & 0xff
@@ -90,15 +98,15 @@ function writeV7BytesUnchecked(rnds: Uint8Array, msecs: number, seq: number, buf
   buf[offset++] = 0x80 | ((seq >>> 14) & 0x3f)
   buf[offset++] = (seq >>> 6) & 0xff
   // Lower seq bits plus 2 random bits to complete the 128-bit payload.
-  buf[offset++] = ((seq << 2) & 0xff) | (rnds[10] & 0x03)
-  buf[offset++] = rnds[11]
-  buf[offset++] = rnds[12]
-  buf[offset++] = rnds[13]
-  buf[offset++] = rnds[14]
-  buf[offset++] = rnds[15]
+  buf[offset++] = ((seq << 2) & 0xff) | (rnds[start + 10] & 0x03)
+  buf[offset++] = rnds[start + 11]
+  buf[offset++] = rnds[start + 12]
+  buf[offset++] = rnds[start + 13]
+  buf[offset++] = rnds[start + 14]
+  buf[offset++] = rnds[start + 15]
 }
 
-function writeV7Bytes(rnds: Uint8Array, msecs: number, seq: number, buf: Uint8Array, offset: number): void {
+function assertWritable(buf: Uint8Array, offset: number): void {
   if (!isWritableRange(buf, offset, UUID_BYTES)) {
     throw new BufferError(
       'BUFFER_OUT_OF_BOUNDS',
@@ -106,7 +114,6 @@ function writeV7Bytes(rnds: Uint8Array, msecs: number, seq: number, buf: Uint8Ar
       { strategy: 'uuid' },
     )
   }
-  writeV7BytesUnchecked(rnds, msecs, seq, buf, offset)
 }
 
 function v7WithOptions<TBuf extends Uint8Array = Uint8Array>(
@@ -133,16 +140,17 @@ function v7WithOptions<TBuf extends Uint8Array = Uint8Array>(
     })
   }
 
-  const rnds = optRandom ?? rng()
+  const rnds = optRandom ?? randomBytes(UUID_BYTES)
   const msecs = optMsecs ?? Date.now()
   // Derive a 31-bit sequence if not provided by the caller, matching the default hot path.
   const seq = counter ?? (rnds[6] << 23) | (rnds[7] << 16) | (rnds[8] << 8) | rnds[9]
 
   if (buf) {
-    writeV7Bytes(rnds, msecs, seq, buf, offset)
+    assertWritable(buf, offset)
+    writeV7BytesUnchecked(rnds, 0, msecs, seq, buf, offset)
     return buf
   }
-  writeV7BytesUnchecked(rnds, msecs, seq, reusableBuf, 0)
+  writeV7BytesUnchecked(rnds, 0, msecs, seq, reusableBuf, 0)
   return formatUuidUnchecked(reusableBuf)
 }
 
@@ -154,18 +162,18 @@ function v7(options?: UuidV7Options, buf?: undefined, offset?: number): string
  * Overload: caller provides a buffer slice to fill with UUID bytes.
  */
 function v7<TBuf extends Uint8Array = Uint8Array>(options: UuidV7Options | undefined, buf: TBuf, offset?: number): TBuf
-function v7<TBuf extends Uint8Array = Uint8Array>(options?: UuidV7Options, buf?: TBuf, offset?: number): string | TBuf {
+function v7<TBuf extends Uint8Array = Uint8Array>(options?: UuidV7Options, buf?: TBuf, offset = 0): string | TBuf {
   if (options) {
     return v7WithOptions(options, buf, offset)
   }
 
   // HOT PATH: Inline state management and byte generation for best performance
   const now = Date.now()
-  const rnds = rng()
+  const start = reserveRandom(UUID_BYTES)
 
   // Update state (inlined for performance)
   if (now > state.msecs) {
-    state.seq = (rnds[6] << 23) | (rnds[7] << 16) | (rnds[8] << 8) | rnds[9]
+    state.seq = (pool[start + 6] << 23) | (pool[start + 7] << 16) | (pool[start + 8] << 8) | pool[start + 9]
     state.msecs = now
   } else {
     state.seq = (state.seq + 1) | 0
@@ -185,10 +193,11 @@ function v7<TBuf extends Uint8Array = Uint8Array>(options?: UuidV7Options, buf?:
   }
 
   if (buf) {
-    writeV7Bytes(rnds, state.msecs, state.seq, buf, offset ?? 0)
+    assertWritable(buf, offset)
+    writeV7BytesUnchecked(pool, start, state.msecs, state.seq, buf, offset)
     return buf
   }
-  writeV7BytesUnchecked(rnds, state.msecs, state.seq, reusableBuf, 0)
+  writeV7BytesUnchecked(pool, start, state.msecs, state.seq, reusableBuf, 0)
   return formatUuidUnchecked(reusableBuf)
 }
 

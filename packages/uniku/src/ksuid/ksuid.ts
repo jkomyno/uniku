@@ -1,5 +1,5 @@
 import { writeTimestamp32 } from '../common/bytes'
-import { rng } from '../common/random'
+import { pool, reserveRandom } from '../common/random'
 import { resolveTimestampSecs } from '../common/timestamp'
 import { isWritableRange } from '../common/validation'
 import { BufferError, InvalidInputError } from '../errors'
@@ -31,6 +31,9 @@ const KSUID_MAX_STRING = encodeBase62(new Uint8Array(KSUID_BYTES).fill(0xff))
 // Note: Both cases are valid Base62 characters, but they decode to different values
 // (e.g., 'A' = 10, 'a' = 36). The regex validates format, not semantic equivalence.
 const KSUID_REGEX = /^[0-9A-Za-z]{27}$/
+
+// Reused for string output. Safe because encodeBase62() consumes it synchronously.
+const stringBuffer = new Uint8Array(KSUID_BYTES)
 
 export type KsuidOptions = {
   /**
@@ -66,16 +69,20 @@ export type Ksuid = {
   MAX: string
 }
 
-/**
- * Write already-validated KSUID fields to a buffer.
- */
-function writeKsuidBytesUnchecked(timestamp: number, payload: Uint8Array, buf: Uint8Array, offset: number): void {
+/** Write a KSUID whose payload is the 16-byte block of `random` starting at `start`. */
+function writeKsuidBytesUnchecked(
+  timestamp: number,
+  random: Uint8Array,
+  start: number,
+  buf: Uint8Array,
+  offset: number,
+): void {
   // Timestamp (32-bit big-endian seconds since KSUID epoch) -> bytes 0-3
   writeTimestamp32(buf, offset, timestamp)
 
   // Payload (128 bits) -> bytes 4-19
   for (let i = 0; i < PAYLOAD_BYTES; i += 1) {
-    buf[offset + TIMESTAMP_BYTES + i] = payload[i]
+    buf[offset + TIMESTAMP_BYTES + i] = random[start + i]
   }
 }
 
@@ -114,25 +121,22 @@ function ksuidFn<TBuf extends Uint8Array = Uint8Array>(options?: KsuidOptions, b
     timestamp = Math.floor(Date.now() / 1000) - KSUID_EPOCH
   }
 
-  const payload = random ?? rng()
-
-  if (buf) {
-    if (!isWritableRange(buf, offset, KSUID_BYTES)) {
-      throw new BufferError(
-        'BUFFER_OUT_OF_BOUNDS',
-        `KSUID byte range ${offset}:${offset + KSUID_BYTES - 1} is out of buffer bounds`,
-        { strategy: 'ksuid' },
-      )
-    }
-    writeKsuidBytesUnchecked(timestamp, payload, buf, offset)
-    return buf
+  if (buf && !isWritableRange(buf, offset, KSUID_BYTES)) {
+    throw new BufferError(
+      'BUFFER_OUT_OF_BOUNDS',
+      `KSUID byte range ${offset}:${offset + KSUID_BYTES - 1} is out of buffer bounds`,
+      { strategy: 'ksuid' },
+    )
   }
 
-  const bytes = new Uint8Array(KSUID_BYTES)
-  writeKsuidBytesUnchecked(timestamp, payload, bytes, 0)
-
-  // String mode: create bytes then encode to Base62
-  return encodeBase62(bytes)
+  const output = buf ?? stringBuffer
+  const outputOffset = buf ? offset : 0
+  if (random) {
+    writeKsuidBytesUnchecked(timestamp, random, 0, output, outputOffset)
+  } else {
+    writeKsuidBytesUnchecked(timestamp, pool, reserveRandom(PAYLOAD_BYTES), output, outputOffset)
+  }
+  return buf ?? encodeBase62(output)
 }
 
 /**

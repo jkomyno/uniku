@@ -26,6 +26,9 @@ const MAX_COUNTER = 0xffffff
 // Validation regex: case-insensitive per KTD7, matching bson's ObjectId.isValid()
 const OBJECTID_REGEX = /^[0-9a-f]{24}$/i
 
+// Reused for string output. Safe because encodeObjectIdHex() consumes it synchronously.
+const stringBuffer = new Uint8Array(OBJECTID_BYTES)
+
 export type ObjectIdOptions = {
   /**
    * 5 bytes of random data to use for the ObjectID's random field.
@@ -82,17 +85,6 @@ type ObjectIdState = {
 const state: ObjectIdState = {
   random: undefined,
   counter: undefined,
-}
-
-/**
- * Draw 5 fresh random bytes into a newly-owned buffer, copying immediately so the
- * result is unaffected by any later pool refill triggered by other random draws
- * (e.g. the counter's `randomUint32()` call) before these bytes are consumed.
- */
-function freshRandom(): Uint8Array {
-  const bytes = new Uint8Array(RANDOM_BYTES)
-  bytes.set(randomBytes(RANDOM_BYTES))
-  return bytes
 }
 
 function writeObjectIdBytesUnchecked(
@@ -163,12 +155,12 @@ function objectIdFn<TBuf extends Uint8Array = Uint8Array>(
     // `state` (see KTD2). This is what makes options-based generation deterministic
     // when all three fields are supplied.
     secs = optSecs ?? Math.floor(Date.now() / 1000)
-    random = optRandom ?? freshRandom()
+    random = optRandom ?? randomBytes(RANDOM_BYTES)
     counter = optCounter ?? randomUint32() & MAX_COUNTER
   } else {
     // Lazily initialize persistent state on first no-option call.
     if (state.random === undefined) {
-      state.random = freshRandom()
+      state.random = randomBytes(RANDOM_BYTES)
     }
     if (state.counter === undefined) {
       state.counter = randomUint32() & MAX_COUNTER
@@ -200,9 +192,8 @@ function objectIdFn<TBuf extends Uint8Array = Uint8Array>(
     return buf
   }
 
-  const bytes = new Uint8Array(OBJECTID_BYTES)
-  writeObjectIdBytesUnchecked(secs, random, counter, bytes, 0)
-  return encodeObjectIdHex(bytes)
+  writeObjectIdBytesUnchecked(secs, random, counter, stringBuffer, 0)
+  return encodeObjectIdHex(stringBuffer)
 }
 
 /**

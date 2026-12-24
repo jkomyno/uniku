@@ -1,66 +1,44 @@
-const randomFill = /*@__PURE__*/ globalThis.crypto.getRandomValues.bind(globalThis.crypto)
-
 /**
- * Simple random byte pool for ID generation.
+ * Shared random byte pool for ID generation.
  *
  * Module-level state is per JavaScript isolate, so SharedArrayBuffer and Atomics
- * only add overhead here. Returned views are consumed synchronously by callers.
+ * only add overhead here. Callers read pooled bytes synchronously, before another
+ * draw can refill the pool.
  */
-
-const POOL_SIZE = 256
-const pool = new Uint8Array(POOL_SIZE)
+const POOL_SIZE = 4096
+export const pool: Uint8Array = new Uint8Array(POOL_SIZE)
 let poolOffset = POOL_SIZE
 
-function refillPool(): void {
-  randomFill(pool)
-  poolOffset = 0
-}
-
 /**
- * Return a view of `count` random bytes from the pool.
+ * Reserve `count` random bytes, at most 4096, and return the `pool` offset where they start.
+ *
+ * Reading by offset spares hot paths the cost of allocating a view per call.
  */
-export function randomBytes(count: number): Uint8Array {
-  if (count > POOL_SIZE) {
-    return randomFill(new Uint8Array(count))
-  }
-
+export function reserveRandom(count: number): number {
   if (poolOffset + count > POOL_SIZE) {
-    refillPool()
+    // Look `crypto` up on use, so importing a generator never throws where the global is
+    // missing or installed later by a polyfill.
+    globalThis.crypto.getRandomValues(pool)
+    poolOffset = 0
   }
 
   const start = poolOffset
   poolOffset += count
-  return pool.subarray(start, poolOffset)
+  return start
+}
+
+/**
+ * Return `count` random bytes, at most 4096, in an array the caller owns.
+ */
+export function randomBytes(count: number): Uint8Array {
+  const start = reserveRandom(count)
+  return pool.slice(start, start + count)
 }
 
 /**
  * Generate a random unsigned 32-bit integer from the shared pool.
  */
 export function randomUint32(): number {
-  if (poolOffset > POOL_SIZE - 4) {
-    refillPool()
-  }
-
-  const value =
-    (pool[poolOffset] * 0x1000000 +
-      pool[poolOffset + 1] * 0x10000 +
-      pool[poolOffset + 2] * 0x100 +
-      pool[poolOffset + 3]) >>>
-    0
-  poolOffset += 4
-  return value
-}
-
-/**
- * Generate 16 bytes of cryptographically strong random data.
- * Uses a pre-filled pool to minimize crypto API calls.
- */
-export function rng(): Uint8Array {
-  if (poolOffset > POOL_SIZE - 16) {
-    refillPool()
-  }
-
-  const start = poolOffset
-  poolOffset += 16
-  return pool.subarray(start, poolOffset)
+  const start = reserveRandom(4)
+  return ((pool[start] << 24) | (pool[start + 1] << 16) | (pool[start + 2] << 8) | pool[start + 3]) >>> 0
 }
