@@ -134,7 +134,7 @@ Two TypeID failures moved to the class that other generators already use for the
 - A TypeID string with a bad prefix throws `ParseError` instead of `InvalidInputError`. This covers `toBytes()`, `toUuid()`, `timestamp()`, `prefix()`, and `suffix()`. A bad `prefix` argument still throws `InvalidInputError`.
 - `typeid.fromBytes()` with a length other than 16 bytes throws `BufferError` instead of `InvalidInputError`.
 
-One code changed. A TypeID suffix that starts with a character outside the alphabet now reports `INVALID_CHAR` instead of `VALUE_OUT_OF_RANGE`.
+One code changed. A TypeID suffix with a character outside the alphabet now always reports `INVALID_CHAR`. It used to report `VALUE_OUT_OF_RANGE` when its first character was not `0` to `7`.
 
 ## Empty options keep ordering
 

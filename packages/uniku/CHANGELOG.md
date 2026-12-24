@@ -4,7 +4,7 @@
 
 ### Major Changes
 
-- Settle TypeID error classes before they are frozen. A TypeID string with a bad prefix throws `ParseError` instead of `InvalidInputError`. `typeid.fromBytes()` with a wrong length throws `BufferError` instead of `InvalidInputError`. A suffix that starts with an unknown character reports `INVALID_CHAR` instead of `VALUE_OUT_OF_RANGE`.
+- Settle TypeID error classes before they are frozen. A TypeID string with a bad prefix throws `ParseError` instead of `InvalidInputError`. `typeid.fromBytes()` with a wrong length throws `BufferError` instead of `InvalidInputError`. A suffix with a character outside the alphabet always reports `INVALID_CHAR`, even when its first character is not `0` to `7`.
 - Treat options that set nothing as no options. `uuidv7({})`, `ulid({})`, `typeid('user', {})`, and `objectid({})` now keep their ordering state, as `tsid({})` and `xid({})` already did.
 
 ### Minor Changes
@@ -18,8 +18,10 @@
 
 ### Patch Changes
 
-- Generate and parse IDs faster by building each string in one call, drawing from one 4 KB random pool, and removing BigInt loops from KSUID and CUID v2. ID formats and deterministic outputs are unchanged.
-- Stop a stored Nanoid from keeping a pool of up to 42 KB in memory.
+- Generate and parse IDs faster by building strings in fewer steps, drawing from one 4 KB random pool, and removing BigInt loops from KSUID and CUID v2. ID formats and deterministic outputs are unchanged.
+- Stop a stored Nanoid from keeping a pool of up to 64 KB in memory.
+- Read caller `random` bytes before writing, so UUID v4, UUID v7, KSUID, ObjectID, and XID accept a `random` array that shares memory with the output buffer.
+- Throw `TIMESTAMP_OUT_OF_RANGE` from UUID v7 and ULID when the system clock is outside the 48-bit range.
 - Include the `0.10.0` release: `uniku/uuid/v8` and `uniku/sqid`.
 - Include the `0.8.0` and `0.9.0` releases: configured TSID sequencing, Node.js 22.12.0 minimum support, insecure-context UUID v4 generation, stricter Nanoid and byte-codec validation, monotonic timestamp overflow handling, and UUID v7 timestamp version checks. Preserve the v1 entry-point and option-alias removals.
 - Update the v1 codemod and migration guide for the current error-code catalog.

@@ -71,7 +71,7 @@ as much as encoding speed.
 `detectPRNG()` — feature detection plus `detectRoot()` — on every `ulid()` call,
 draws its 16 random characters through 16 separate
 `getRandomValues(new Uint8Array(1))` calls, and builds the string by prepending.
-uniku draws 16 bytes once per millisecond and increments the existing 80-bit tail
+uniku draws 10 bytes once per millisecond and increments the existing 80-bit tail
 for every further call in that millisecond, so most iterations of a tight
 benchmark loop perform no random draw at all. Both behaviours are deliberate, and
 both are part of the ratio; describing only the reference's overhead would leave

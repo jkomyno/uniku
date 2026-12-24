@@ -22,7 +22,7 @@ type UserId = `user_${string}`
 const id: UserId = typeid('user')
 ```
 
-A prefix known only at runtime gives a plain `string`.
+A prefix known only at runtime gives a plain `string`. The type cannot separate a prefix from a longer one that extends it with an underscore, such as `user` and `user_admin`.
 
 ## Wrapping an existing UUID
 
