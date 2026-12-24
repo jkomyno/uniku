@@ -129,7 +129,7 @@ describe('local workflow integration', () => {
       run('pnpm', ['--filter', 'uniku', 'build'], repositoryRoot)
       const tarball = join(artifacts, 'uniku.tgz')
       run('pnpm', ['--filter', 'uniku', 'pack', '--out', tarball], repositoryRoot)
-      run('pnpm', ['add', '--offline', '--ignore-scripts', '--save-exact', tarball], target)
+      run('pnpm', ['add', '--prefer-offline', '--ignore-scripts', '--save-exact', tarball], target)
       run(typescriptBinary, ['-p', 'tsconfig.json'], target)
       run(process.execPath, ['runtime.mjs'], target)
     } finally {
