@@ -24,9 +24,10 @@ import { decodeTsidString, encodeTsidString } from './crockford64'
 const TSID_EPOCH = 1577836800000 // 2020-01-01T00:00:00.000Z
 const TSID_BYTES = 8
 const RANDOM_BITS = 22 // combined node + counter bits
+const TIMESTAMP_SHIFT = BigInt(RANDOM_BITS)
 const DEFAULT_NODE_BITS = 10
 const MAX_NODE_BITS = 20
-const MAX_ELAPSED = (1n << 42n) - 1n
+const MAX_ELAPSED = 2 ** 42 - 1
 
 /** Settings that shape every ID of one deployment, so all writers of a column should agree on them. */
 export type TsidCreateOptions = {
@@ -149,12 +150,13 @@ function assertValidEpoch(epoch: number): void {
 }
 
 /** The time since the epoch, checked against the 42 bits that hold it. */
-function elapsedSince(epoch: number, msecs: number): bigint {
+function elapsedSince(epoch: number, msecs: number): number {
   if (!Number.isInteger(msecs)) {
     throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', 'msecs must be a finite integer', { strategy: 'tsid' })
   }
-  const elapsed = BigInt(msecs) - BigInt(epoch)
-  if (elapsed < 0n || elapsed > MAX_ELAPSED) {
+  // Exact for every accepted value: a difference this small between two integers never rounds.
+  const elapsed = msecs - epoch
+  if (elapsed < 0 || elapsed > MAX_ELAPSED) {
     throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', `msecs - epoch must be between 0 and ${MAX_ELAPSED}`, {
       strategy: 'tsid',
     })
@@ -163,7 +165,7 @@ function elapsedSince(epoch: number, msecs: number): bigint {
 }
 
 /** Advance the shared sequence and return its time since the epoch. The new counter is `state.counter`. */
-function advanceSequence(epoch: number, counterMask: number): bigint {
+function advanceSequence(epoch: number, counterMask: number): number {
   /**
    * Note: by default, Cloudflare Workers "freezes" time during request handling
    * to prevent side-channel attacks, so Date.now() returns the same value for
@@ -190,8 +192,9 @@ function advanceSequence(epoch: number, counterMask: number): bigint {
   return elapsed
 }
 
-function pack(elapsed: bigint, node: number, counterBits: number, counter: number): bigint {
-  return (elapsed << BigInt(RANDOM_BITS)) | (BigInt(node) << BigInt(counterBits)) | BigInt(counter)
+function pack(elapsed: number, node: number, counterBits: number, counter: number): bigint {
+  // Node and counter share 22 bits, so they combine as integers before the slower BigInt step.
+  return (BigInt(elapsed) << TIMESTAMP_SHIFT) | BigInt((node << counterBits) | counter)
 }
 
 function writeTsidBytesUnchecked(value: bigint, buf: Uint8Array, offset: number): void {
@@ -344,16 +347,17 @@ function fromBytes(bytes: Uint8Array): bigint {
 function timestamp(id: bigint, epoch: number = TSID_EPOCH): number {
   assertValidTsid(id)
   assertValidEpoch(epoch)
-  return epoch + Number(id >> BigInt(RANDOM_BITS))
+  return epoch + Number(id >> TIMESTAMP_SHIFT)
 }
 
 function min(msecs: number, epoch: number = TSID_EPOCH): bigint {
   assertValidEpoch(epoch)
-  return elapsedSince(epoch, msecs) << BigInt(RANDOM_BITS)
+  return pack(elapsedSince(epoch, msecs), 0, 0, 0)
 }
 
 function max(msecs: number, epoch: number = TSID_EPOCH): bigint {
-  return min(msecs, epoch) | ((1n << BigInt(RANDOM_BITS)) - 1n)
+  assertValidEpoch(epoch)
+  return pack(elapsedSince(epoch, msecs), 0, 0, (1 << RANDOM_BITS) - 1)
 }
 
 /**
