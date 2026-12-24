@@ -2,8 +2,25 @@
 
 ## 1.0.0-rc.2
 
+### Major Changes
+
+- Settle TypeID error classes before they are frozen. A TypeID string with a bad prefix throws `ParseError` instead of `InvalidInputError`. `typeid.fromBytes()` with a wrong length throws `BufferError` instead of `InvalidInputError`. A suffix that starts with an unknown character reports `INVALID_CHAR` instead of `VALUE_OUT_OF_RANGE`.
+- Treat options that set nothing as no options. `uuidv7({})`, `ulid({})`, `typeid('user', {})`, and `objectid({})` now keep their ordering state, as `tsid({})` and `xid({})` already did.
+
+### Minor Changes
+
+- Add `min(msecs)` and `max(msecs)` to UUID v7, ULID, TypeID, KSUID, ObjectID, XID, and TSID. They return the lowest and highest ID for a timestamp, so a primary key can serve a time-range query.
+- Add `uniku/uuid` to validate, read the version of, and convert UUIDs of any version.
+- Add `nanoid.create({ alphabet, length })`, whose `isValid()` checks the exact length and alphabet.
+- Add `tsid.create({ epoch, node, nodeBits })`, which binds a layout to generation, `timestamp()`, `min()`, and `max()`.
+- Type `typeid('user')` as `` `user_${string}` `` when the prefix is a literal.
+- Read `globalThis.crypto` on first use, so importing a generator works before a polyfill is installed.
+
 ### Patch Changes
 
+- Generate and parse IDs faster by building each string in one call, drawing from one 4 KB random pool, and removing BigInt loops from KSUID and CUID v2. ID formats and deterministic outputs are unchanged.
+- Stop a stored Nanoid from keeping a pool of up to 42 KB in memory.
+- Include the `0.10.0` release: `uniku/uuid/v8` and `uniku/sqid`.
 - Include the `0.8.0` and `0.9.0` releases: configured TSID sequencing, Node.js 22.12.0 minimum support, insecure-context UUID v4 generation, stricter Nanoid and byte-codec validation, monotonic timestamp overflow handling, and UUID v7 timestamp version checks. Preserve the v1 entry-point and option-alias removals.
 - Update the v1 codemod and migration guide for the current error-code catalog.
 
