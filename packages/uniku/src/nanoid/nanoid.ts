@@ -39,6 +39,26 @@ export type NanoidOptions = {
   length?: number
 }
 
+export type NanoidCreateOptions = {
+  /**
+   * Custom alphabet to use. Default: URL-safe A-Za-z0-9_-
+   * Must be 2-256 printable ASCII characters (32-126) with no duplicates.
+   */
+  alphabet?: string
+  /**
+   * Length of generated ID. Default: 21. Minimum: 1. Maximum: 2048.
+   */
+  length?: number
+}
+
+/** A Nanoid generator bound to one alphabet and length. */
+export type CustomNanoid = {
+  /** Generate a Nanoid with the configured alphabet and length. */
+  (): string
+  /** Check that a value has the configured length and uses only the configured alphabet. */
+  isValid(id: unknown): id is string
+}
+
 export type Nanoid = {
   /** Generate a Nanoid with the default URL-safe alphabet and 21-character length. */
   (): string
@@ -52,10 +72,13 @@ export type Nanoid = {
    * Nanoids carry no self-describing length or alphabet, so all this can check is
    * that the value is a non-empty run of the default URL-safe characters. It cannot
    * verify the generated length, and an ID built from a custom alphabet passes
-   * whenever that alphabet is a subset of the default one. Check `id.length`
-   * yourself when the boundary requires a specific size.
+   * whenever that alphabet is a subset of the default one. Use the `isValid()` of
+   * a `nanoid.create()` generator when the boundary requires a specific length or
+   * alphabet.
    */
   isValid(id: unknown): id is string
+  /** Validate an alphabet and length once and return a generator and validator bound to them. */
+  create(options?: NanoidCreateOptions): CustomNanoid
 }
 
 /**
@@ -226,6 +249,19 @@ function nanoidFn(sizeOrOptions?: number | NanoidOptions): string {
   return random ? generateFromRandom(alphabet, length, random) : generateFromPool(alphabet, length)
 }
 
+function create({
+  alphabet: characters = URL_ALPHABET,
+  length = DEFAULT_SIZE,
+}: NanoidCreateOptions = {}): CustomNanoid {
+  const alphabet = compileAlphabet(characters)
+  validateLength(length)
+
+  return Object.assign(() => generateFromPool(alphabet, length), {
+    isValid: (id: unknown): id is string =>
+      typeof id === 'string' && id.length === length && Array.from(id).every((char) => characters.includes(char)),
+  })
+}
+
 /**
  * Validate a nanoid string against the default URL-safe alphabet.
  *
@@ -271,6 +307,13 @@ function isValid(id: unknown): id is string {
  * // => "4f90d13a42bc"
  * ```
  *
+ * @example Reusable generator that also validates length and alphabet
+ * ```ts
+ * const inviteCode = nanoid.create({ alphabet: '23456789ABCDEFGHJKMNPQRSTUVWXYZ', length: 8 })
+ * const code = inviteCode()
+ * inviteCode.isValid(code) // true
+ * ```
+ *
  * @example Validation
  * ```ts
  * const maybeId: unknown = getUserInput()
@@ -286,6 +329,7 @@ function isValid(id: unknown): id is string {
  */
 export const nanoid: Nanoid = Object.assign(nanoidFn, {
   isValid,
+  create,
 })
 
 export { InvalidInputError, UniqueIdError } from '../errors'
