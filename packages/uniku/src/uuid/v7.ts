@@ -163,7 +163,8 @@ function v7(options?: UuidV7Options, buf?: undefined, offset?: number): string
  */
 function v7<TBuf extends Uint8Array = Uint8Array>(options: UuidV7Options | undefined, buf: TBuf, offset?: number): TBuf
 function v7<TBuf extends Uint8Array = Uint8Array>(options?: UuidV7Options, buf?: TBuf, offset = 0): string | TBuf {
-  if (options) {
+  // Options that set nothing keep the monotonic default path.
+  if (options && (options.msecs ?? options.counter ?? options.random) !== undefined) {
     return v7WithOptions(options, buf, offset)
   }
 

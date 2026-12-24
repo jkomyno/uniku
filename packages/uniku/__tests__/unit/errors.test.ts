@@ -44,9 +44,9 @@ const EXPECTED_ERROR_METADATA = [
   { code: 'ALPHABET_INVALID_CHAR', classes: ['InvalidInputError'], strategies: ['nanoid', 'sqid'] },
   { code: 'ALPHABET_DUPLICATE', classes: ['InvalidInputError'], strategies: ['nanoid', 'sqid'] },
   { code: 'BLOCKLIST_EXHAUSTED', classes: ['InvalidInputError'], strategies: ['sqid'] },
-  { code: 'PREFIX_TOO_LONG', classes: ['InvalidInputError'], strategies: ['typeid'] },
-  { code: 'PREFIX_INVALID_CHAR', classes: ['InvalidInputError'], strategies: ['typeid'] },
-  { code: 'PREFIX_INVALID_BOUNDARY', classes: ['InvalidInputError'], strategies: ['typeid'] },
+  { code: 'PREFIX_TOO_LONG', classes: ['InvalidInputError', 'ParseError'], strategies: ['typeid'] },
+  { code: 'PREFIX_INVALID_CHAR', classes: ['InvalidInputError', 'ParseError'], strategies: ['typeid'] },
+  { code: 'PREFIX_INVALID_BOUNDARY', classes: ['InvalidInputError', 'ParseError'], strategies: ['typeid'] },
   { code: 'UUID_NOT_V7', classes: ['InvalidInputError'], strategies: ['uuid', 'typeid'] },
   {
     code: 'BYTES_INVALID_LENGTH',

@@ -129,7 +129,8 @@ function objectIdFn<TBuf extends Uint8Array = Uint8Array>(
   let random: Uint8Array
   let counter: number
 
-  if (options) {
+  // Options that set nothing keep the persistent identity and counter.
+  if (options && (options.msecs ?? options.counter ?? options.random) !== undefined) {
     const optRandom = options.random
     if (optRandom && optRandom.length < RANDOM_BYTES) {
       throw new InvalidInputError(

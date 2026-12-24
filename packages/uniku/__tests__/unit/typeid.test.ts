@@ -278,7 +278,31 @@ describe('typeid', () => {
     })
 
     it('rejects invalid byte lengths', () => {
+      expect(() => typeid.fromBytes('user', new Uint8Array(15))).toThrow(BufferError)
       expect(() => typeid.fromBytes('user', new Uint8Array(15))).toThrow('UUID bytes must be 16 bytes, got 15')
+    })
+  })
+
+  describe('error classes', () => {
+    it.each([
+      { prefix: 'a'.repeat(64), code: 'PREFIX_TOO_LONG' },
+      { prefix: 'User', code: 'PREFIX_INVALID_CHAR' },
+      { prefix: 'user_', code: 'PREFIX_INVALID_BOUNDARY' },
+    ])('separates a bad prefix argument from a bad TypeID string: $code', ({ prefix, code }) => {
+      const failure = expect.objectContaining({ code, strategy: 'typeid' })
+
+      expect(() => typeid(prefix)).toThrow(InvalidInputError)
+      expect(() => typeid(prefix)).toThrow(failure)
+      expect(() => typeid.toBytes(`${prefix}_${'0'.repeat(26)}`)).toThrow(ParseError)
+      expect(() => typeid.toBytes(`${prefix}_${'0'.repeat(26)}`)).toThrow(failure)
+    })
+
+    it('reports an unknown first suffix character as a character fault, not a range fault', () => {
+      const withFirst = (char: string) => () => typeid.toBytes(`user_${char}${'0'.repeat(25)}`)
+
+      expect(withFirst('u')).toThrow(expect.objectContaining({ code: 'INVALID_CHAR' }))
+      expect(withFirst('Z')).toThrow(expect.objectContaining({ code: 'INVALID_CHAR' }))
+      expect(withFirst('8')).toThrow(expect.objectContaining({ code: 'VALUE_OUT_OF_RANGE' }))
     })
   })
 
