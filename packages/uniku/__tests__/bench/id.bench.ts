@@ -1,4 +1,4 @@
-import { cuid2 } from 'uniku/cuid2'
+import { cuidv2 } from 'uniku/cuid/v2'
 import { ksuid } from 'uniku/ksuid'
 import { nanoid } from 'uniku/nanoid'
 import { objectid } from 'uniku/objectid'
@@ -44,10 +44,10 @@ test('ID Generation', async ({ bench }) => {
     ['uuidv8 (buffer)', () => uuidv8(V8_PAYLOAD, v8Output)],
     ['ulid', () => ulid()],
     ['typeid', () => typeid('user')],
-    ['cuid2', () => cuid2()],
+    ['cuidv2', () => cuidv2()],
     ['nanoid', () => nanoid()],
     ['nanoid(10)', () => nanoid(10)],
-    ['nanoid({ alphabet: hex })', () => nanoid({ alphabet: '0123456789abcdef', size: 12 })],
+    ['nanoid({ alphabet: hex })', () => nanoid({ alphabet: '0123456789abcdef', length: 12 })],
     ['ksuid', () => ksuid()],
     ['objectid', () => objectid()],
     ['tsid', () => tsid()],
@@ -114,7 +114,7 @@ test('ID isValid', async ({ bench }) => {
   const v8String = uuidv8(V8_PAYLOAD)
   const ulidString = ulid()
   const typeidString = typeid('user')
-  const cuid2String = cuid2()
+  const cuidv2String = cuidv2()
   const nanoidString = nanoid()
   const ksuidString = ksuid()
   const objectidString = objectid()
@@ -128,7 +128,7 @@ test('ID isValid', async ({ bench }) => {
     ['uuidv8.isValid', () => uuidv8.isValid(v8String)],
     ['ulid.isValid', () => ulid.isValid(ulidString)],
     ['typeid.isValid', () => typeid.isValid(typeidString)],
-    ['cuid2.isValid', () => cuid2.isValid(cuid2String)],
+    ['cuidv2.isValid', () => cuidv2.isValid(cuidv2String)],
     ['nanoid.isValid', () => nanoid.isValid(nanoidString)],
     ['ksuid.isValid', () => ksuid.isValid(ksuidString)],
     ['objectid.isValid', () => objectid.isValid(objectidString)],

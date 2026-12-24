@@ -32,6 +32,12 @@
     "**/*.html",
     "tools/oxlint/anti-slop",
     "tools/oxlint/no-slop",
+    // Codemod tests compare fixture text byte for byte.
+    "codemods/v1/tests/**/input.*",
+    "codemods/v1/tests/**/expected.*",
+    "codemods/v1/tests/**/metrics.json",
+    "codemods/v1/tests/integration/consumer",
+    "codemods/v1/tests/integration/expected",
     ".agents",
     ".impeccable",
     ".context",

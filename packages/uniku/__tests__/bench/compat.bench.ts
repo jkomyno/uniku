@@ -7,7 +7,7 @@ import NpmSqids, { defaultOptions as npmSqidsDefaults } from 'sqids'
 import { TSID as npmTsid } from 'tsid-ts'
 import { typeid as npmTypeid, fromString as npmTypeidFromString } from 'typeid-js'
 import { isValid as npmIsValidUlid, ulid as npmUlid } from 'ulid'
-import { cuid2 } from 'uniku/cuid2'
+import { cuidv2 } from 'uniku/cuid/v2'
 import { ksuid } from 'uniku/ksuid'
 import { nanoid } from 'uniku/nanoid'
 import { objectid } from 'uniku/objectid'
@@ -70,7 +70,7 @@ const testIds = {
   unikuUlid: ulid(),
   unikuTypeid: typeid('user'),
   unikuNanoid: nanoid(),
-  unikuCuid2: cuid2(),
+  unikuCuid2: cuidv2(),
   unikuKsuid: ksuid(),
   unikuObjectid: objectid(),
   unikuSqid: unikuSqids(SQID_NUMBERS),
@@ -103,7 +103,7 @@ describe('Generation', () => {
   row('TypeID', { uniku: () => typeid('user'), npm: () => npmTypeid('user').toString() })
   row('NanoID', { uniku: () => nanoid(), npm: () => npmNanoid() })
   row('NanoID (10)', { uniku: () => nanoid(10), npm: () => npmNanoid(10) })
-  row('CUID2', { uniku: () => cuid2(), npm: () => npmCuid2() })
+  row('CUID2', { uniku: () => cuidv2(), npm: () => npmCuid2() })
   // npmKsuid.random() returns a Buffer wrapper, so the string conversion is part of the work.
   row('KSUID', { uniku: () => ksuid(), npm: () => npmKsuid.random().toString() })
   row('ObjectID', { uniku: () => objectid(), npm: () => new NpmObjectId().toHexString() })
@@ -137,7 +137,7 @@ describe('Validation', () => {
   // Matches uniku's rule: any length > 0 with valid chars.
   const NANOID_REGEX = /^[A-Za-z0-9_-]+$/
   row('NanoID', { uniku: () => nanoid.isValid(testIds.npmNanoid), regex: () => NANOID_REGEX.test(testIds.unikuNanoid) })
-  row('CUID2', { uniku: () => cuid2.isValid(testIds.npmCuid2), npm: () => npmIsCuid(testIds.unikuCuid2) })
+  row('CUID2', { uniku: () => cuidv2.isValid(testIds.npmCuid2), npm: () => npmIsCuid(testIds.unikuCuid2) })
   // uniku checks the format with a regex. @owpz/ksuid validates by parsing (Base62
   // decode plus object creation), which is more thorough and slower.
   row('KSUID', {
