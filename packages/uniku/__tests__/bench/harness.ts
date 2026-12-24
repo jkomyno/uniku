@@ -9,13 +9,13 @@ export const BENCH_RUN_OPTIONS: BenchRunOptions = {
 
 /**
  * A task result that tinybench reads in place of its own per-call timing.
- * `result` keeps the last return value reachable, so the engine cannot drop
- * calls whose results the benchmark ignores.
+ * `checksum` depends on every return value, so the engine cannot drop calls
+ * whose results the benchmark ignores.
  */
 type BatchSample = {
   overriddenDuration: number
   overriddenIterationCost: number
-  result: unknown
+  checksum: number
 }
 
 // A batch must last well above the timer resolution. Fewer, longer samples also
@@ -58,12 +58,22 @@ function calibrateBatchSize(task: () => unknown): number {
   return batchSize
 }
 
+/**
+ * Read a result the way a caller would. V8 defers string concatenation until
+ * something reads the string, so a benchmark that ignores its IDs reports a
+ * concatenating generator as faster than it is.
+ */
+function read(result: unknown): number {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- rows return strings, bigints, booleans, and objects, and only strings defer work
+  return typeof result === 'string' ? result.charCodeAt(result.length - 1) : result ? 1 : 0
+}
+
 function runBatch(task: () => unknown, batchSize: number): BatchSample {
-  let result: unknown
+  let checksum = 0
   const start = performance.now()
   for (let call = 0; call < batchSize; call++) {
-    result = task()
+    checksum ^= read(task())
   }
   const elapsed = performance.now() - start
-  return { overriddenDuration: elapsed / batchSize, overriddenIterationCost: elapsed, result }
+  return { overriddenDuration: elapsed / batchSize, overriddenIterationCost: elapsed, checksum }
 }
