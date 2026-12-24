@@ -1,3 +1,4 @@
+import { HIGHEST_RANDOM, LOWEST_RANDOM } from '../common/bounds'
 import { pool, randomBytes, reserveRandom } from '../common/random'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
 import { BufferError, InvalidInputError } from '../errors'
@@ -42,6 +43,10 @@ export type UuidV7 = {
   fromBytes(bytes: Uint8Array): string
   /** Read the embedded Unix timestamp in milliseconds. */
   timestamp(id: string): number
+  /** Return the lowest UUID v7 for a millisecond. Pair it with `max()` to select IDs by creation time. */
+  min(msecs: number): string
+  /** Return the highest UUID v7 for a millisecond. */
+  max(msecs: number): string
   /** Return whether a value is a syntactically valid UUID v7 string. */
   isValid(id: unknown): id is string
   /** The nil UUID (all zeros) */
@@ -220,6 +225,14 @@ function timestamp(id: string): number {
   return msecs
 }
 
+function min(msecs: number): string {
+  return v7({ msecs, counter: 0, random: LOWEST_RANDOM })
+}
+
+function max(msecs: number): string {
+  return v7({ msecs, counter: MAX_SEQ, random: HIGHEST_RANDOM })
+}
+
 function isValid(id: unknown): id is string {
   return typeof id === 'string' && UUID_V7_REGEX.test(id)
 }
@@ -254,6 +267,8 @@ export const uuidv7: UuidV7 = Object.assign(v7, {
   toBytes: parseUuid,
   fromBytes: formatUuid,
   timestamp,
+  min,
+  max,
   isValid,
   NIL: '00000000-0000-0000-0000-000000000000',
   MAX: 'ffffffff-ffff-ffff-ffff-ffffffffffff',

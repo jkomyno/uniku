@@ -1,4 +1,5 @@
 import { alphabetCodes, encodeBase32 } from '../common/base32'
+import { HIGHEST_RANDOM, LOWEST_RANDOM } from '../common/bounds'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
 import { BufferError, InvalidInputError, ParseError } from '../errors'
 import { formatUuidUnchecked, isUuidVersion7, parseUuidFor } from '../uuid/common/uuid'
@@ -41,6 +42,10 @@ export type Typeid = {
   fromUuid<TPrefix extends string>(prefix: TPrefix, uuid: string): TypeidString<TPrefix>
   /** Read the UUID v7 timestamp embedded in a TypeID, in milliseconds. Throws for a TypeID that does not wrap a UUID v7. */
   timestamp(id: string): number
+  /** Return the lowest TypeID of a prefix for a millisecond. Pair it with `max()` to select IDs by creation time. */
+  min<TPrefix extends string>(prefix: TPrefix, msecs: number): TypeidString<TPrefix>
+  /** Return the highest TypeID of a prefix for a millisecond. */
+  max<TPrefix extends string>(prefix: TPrefix, msecs: number): TypeidString<TPrefix>
   /** Read a TypeID's entity prefix. */
   prefix(id: string): string
   /** Read a TypeID's base32 suffix. */
@@ -289,6 +294,14 @@ function timestamp(id: string): number {
   return timestampFromUuidV7Bytes(parseTypeid(id).bytes)
 }
 
+function min<TPrefix extends string>(prefix: TPrefix, msecs: number): TypeidString<TPrefix> {
+  return typeidFn(prefix, { msecs, counter: 0, random: LOWEST_RANDOM })
+}
+
+function max<TPrefix extends string>(prefix: TPrefix, msecs: number): TypeidString<TPrefix> {
+  return typeidFn(prefix, { msecs, counter: MAX_COUNTER, random: HIGHEST_RANDOM })
+}
+
 function prefix(id: string): string {
   return parseTypeid(id).prefix
 }
@@ -338,6 +351,8 @@ export const typeid: Typeid = Object.assign(typeidFn, {
   toUuid: typeidToUuid,
   fromUuid: typeidFromUuid,
   timestamp,
+  min,
+  max,
   prefix,
   suffix,
   isValid,

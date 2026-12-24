@@ -1,3 +1,4 @@
+import { HIGHEST_RANDOM, LOWEST_RANDOM } from '../common/bounds'
 import { writeTimestamp32 } from '../common/bytes'
 import { randomBytes, randomUint32 } from '../common/random'
 import { resolveTimestampSecs } from '../common/timestamp'
@@ -59,6 +60,10 @@ export type ObjectId = {
   fromBytes(bytes: Uint8Array): string
   /** Read the embedded Unix timestamp in milliseconds. */
   timestamp(id: string): number
+  /** Return the lowest ObjectID for a timestamp. The format stores whole seconds, so the bound covers the full second. Pair it with `max()` to select IDs by creation time. */
+  min(msecs: number): string
+  /** Return the highest ObjectID for a timestamp. The format stores whole seconds, so the bound covers the full second. */
+  max(msecs: number): string
   /** Return whether a value is a syntactically valid ObjectID string. */
   isValid(id: unknown): id is string
   /** The nil ObjectID (all zeros) */
@@ -230,6 +235,14 @@ function timestamp(id: string): number {
   return secs * 1000
 }
 
+function min(msecs: number): string {
+  return objectIdFn({ msecs, counter: 0, random: LOWEST_RANDOM })
+}
+
+function max(msecs: number): string {
+  return objectIdFn({ msecs, counter: MAX_COUNTER, random: HIGHEST_RANDOM })
+}
+
 /**
  * Validate an ObjectID string format.
  * Case-insensitive (KTD7), matching bson's ObjectId.isValid() and this repo's existing
@@ -271,6 +284,8 @@ export const objectid: ObjectId = Object.assign(objectIdFn, {
   toBytes,
   fromBytes,
   timestamp,
+  min,
+  max,
   isValid,
   NIL: '0'.repeat(24),
   MAX: 'f'.repeat(24),

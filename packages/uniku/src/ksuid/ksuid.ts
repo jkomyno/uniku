@@ -1,3 +1,4 @@
+import { HIGHEST_RANDOM, LOWEST_RANDOM } from '../common/bounds'
 import { writeTimestamp32 } from '../common/bytes'
 import { pool, reserveRandom } from '../common/random'
 import { resolveTimestampSecs } from '../common/timestamp'
@@ -61,6 +62,10 @@ export type Ksuid = {
   fromBytes(bytes: Uint8Array): string
   /** Read the embedded Unix timestamp in milliseconds. */
   timestamp(id: string): number
+  /** Return the lowest KSUID for a timestamp. The format stores whole seconds, so the bound covers the full second. Pair it with `max()` to select IDs by creation time. */
+  min(msecs: number): string
+  /** Return the highest KSUID for a timestamp. The format stores whole seconds, so the bound covers the full second. */
+  max(msecs: number): string
   /** Return whether a value is a syntactically valid KSUID string. */
   isValid(id: unknown): id is string
   /** The nil KSUID (all zeros) */
@@ -176,6 +181,14 @@ function timestamp(id: string): number {
   return (secs + KSUID_EPOCH) * 1000
 }
 
+function min(msecs: number): string {
+  return ksuidFn({ msecs, random: LOWEST_RANDOM })
+}
+
+function max(msecs: number): string {
+  return ksuidFn({ msecs, random: HIGHEST_RANDOM })
+}
+
 /**
  * Validate a KSUID string format and 160-bit numeric range.
  */
@@ -197,6 +210,8 @@ export const ksuid: Ksuid = Object.assign(ksuidFn, {
   toBytes,
   fromBytes,
   timestamp,
+  min,
+  max,
   isValid,
   NIL: '000000000000000000000000000',
   MAX: KSUID_MAX_STRING,

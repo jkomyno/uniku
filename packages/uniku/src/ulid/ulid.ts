@@ -1,3 +1,4 @@
+import { HIGHEST_RANDOM, LOWEST_RANDOM } from '../common/bounds'
 import { incrementBytesInPlace, writeTimestamp48 } from '../common/bytes'
 import { pool, randomBytes, reserveRandom } from '../common/random'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
@@ -30,6 +31,10 @@ export type Ulid = {
   fromBytes(bytes: Uint8Array): string
   /** Read the embedded Unix timestamp in milliseconds. */
   timestamp(id: string): number
+  /** Return the lowest ULID for a millisecond. Pair it with `max()` to select IDs by creation time. */
+  min(msecs: number): string
+  /** Return the highest ULID for a millisecond. */
+  max(msecs: number): string
   /** Return whether a value is a syntactically valid ULID string. */
   isValid(id: unknown): id is string
   /** The nil ULID (all zeros) */
@@ -156,6 +161,18 @@ function ulidFn<TBuf extends Uint8Array = Uint8Array>(options?: UlidOptions, buf
   return buf
 }
 
+function min(msecs: number): string {
+  return ulidFn({ msecs, random: LOWEST_RANDOM })
+}
+
+function max(msecs: number): string {
+  return ulidFn({ msecs, random: HIGHEST_RANDOM })
+}
+
+function isValid(id: unknown): id is string {
+  return typeof id === 'string' && ULID_REGEX.test(id)
+}
+
 /**
  * Generate a ULID string or write the bytes into a buffer.
  *
@@ -183,18 +200,12 @@ function ulidFn<TBuf extends Uint8Array = Uint8Array>(options?: UlidOptions, buf
  * const restored = ulid.fromBytes(bytes)
  * ```
  */
-function isValid(id: unknown): id is string {
-  return typeof id === 'string' && ULID_REGEX.test(id)
-}
-
-/**
- * Generate a ULID string or write its 16 canonical bytes into a buffer.
- * ULIDs are URL-safe, carry a millisecond timestamp, and sort by creation time.
- */
 export const ulid: Ulid = Object.assign(ulidFn, {
   toBytes: (id: string) => decodeToBytes(id),
   fromBytes: (bytes: Uint8Array) => bytesToUlid(bytes),
   timestamp: (id: string) => decodeUlidTime(id),
+  min,
+  max,
   isValid,
   NIL: '00000000000000000000000000',
   MAX: '7ZZZZZZZZZZZZZZZZZZZZZZZZZ',
