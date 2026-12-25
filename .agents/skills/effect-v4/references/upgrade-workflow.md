@@ -58,8 +58,9 @@ A green typecheck is not enough: help text, parse errors, and exit codes can cha
 types stay valid. Build the CLI on the old and new versions and compare
 `node packages/cli/build/bin.mjs <args>; echo $?` for help, version, each command, a bad
 flag, a bad flag value, `--` operands, and `--json` errors. Also pack and install it the way
-CI's "Smoke test npm global CLI install" step does, and build the standalone binary with
-`pnpm --filter @uniku/cli build:binary`.
+CI's "Smoke test npm global CLI install" step does. Then build and check the standalone binary
+with `pnpm --filter @uniku/cli build:binary` and `pnpm --filter @uniku/cli smoke:binary`,
+because a new Effect release can call a part of the Bun runtime that the build leaves out.
 
 ## Stop conditions
 

@@ -2,18 +2,12 @@ name: 'Setup Node.js'
 description: 'Setup Node.js and pnpm with caching'
 
 outputs:
-  node-version:
-    description: 'Default Node.js version from mise.toml'
-    value: ${{ steps.runtime-versions.outputs.node-version }}
   node-compat-version:
     description: 'Minimum compatible Node.js version from mise.toml'
     value: ${{ steps.runtime-versions.outputs.node-compat-version }}
-  node-lts-version:
-    description: 'LTS Node.js version from mise.toml'
-    value: ${{ steps.runtime-versions.outputs.node-lts-version }}
-  bun-test-version:
-    description: 'Bun test channel from mise.toml'
-    value: ${{ steps.runtime-versions.outputs.bun-test-version }}
+  node-previous-lts-version:
+    description: 'Previous LTS Node.js version from mise.toml'
+    value: ${{ steps.runtime-versions.outputs.node-previous-lts-version }}
   deno-version:
     description: 'Deno version from mise.toml'
     value: ${{ steps.runtime-versions.outputs.deno-version }}
@@ -45,14 +39,12 @@ runs:
       run: |
         node_version="$(mise config get -f mise.toml tools.node)"
         node_compat_version="$(mise config get -f mise.toml vars.node_compat)"
-        node_lts_version="$(mise config get -f mise.toml vars.node_lts)"
-        bun_test_version="$(mise config get -f mise.toml vars.bun_test)"
+        node_previous_lts_version="$(mise config get -f mise.toml vars.node_previous_lts)"
         deno_version="$(mise config get -f mise.toml tools.deno)"
 
         echo "node-version=$node_version" >> "$GITHUB_OUTPUT"
         echo "node-compat-version=$node_compat_version" >> "$GITHUB_OUTPUT"
-        echo "node-lts-version=$node_lts_version" >> "$GITHUB_OUTPUT"
-        echo "bun-test-version=$bun_test_version" >> "$GITHUB_OUTPUT"
+        echo "node-previous-lts-version=$node_previous_lts_version" >> "$GITHUB_OUTPUT"
         echo "deno-version=$deno_version" >> "$GITHUB_OUTPUT"
 
     - name: Setup Node.js

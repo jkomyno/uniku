@@ -69,8 +69,8 @@ The library is ESM-only and targets ES2023 plus the Web Crypto API.
 The v1 compatibility matrix covers:
 
 - Node.js `>=22.12.0`, tested at that exact floor, on Node.js 24 LTS, and on the
-  Mise-pinned Node.js 25.x release;
-- current stable Bun, with the latest canary exercised in CI;
+  Mise-pinned Node.js 26 LTS release;
+- the Mise-pinned current stable Bun release;
 - the Mise-pinned latest stable Deno 2 release;
 - Cloudflare Workers;
 - current stable Chromium and compatible evergreen browsers.

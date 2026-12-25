@@ -59,13 +59,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Node.js latest 25.x
-            runtime: node-current
-          - name: Node.js 24 LTS
+          - name: Node.js LTS
             runtime: node-lts
+          - name: Node.js previous LTS
+            runtime: node-previous-lts
           - name: Node.js minimum
             runtime: node-compat
-          - name: Bun canary
+          - name: Bun
             runtime: bun
           - name: Deno latest
             runtime: deno
@@ -86,17 +86,15 @@ jobs:
         with:
           node-version: ${{ steps.toolchain.outputs.node-compat-version }}
 
-      - name: Setup Node.js LTS
-        if: matrix.runtime == 'node-lts'
+      - name: Setup previous Node.js LTS
+        if: matrix.runtime == 'node-previous-lts'
         uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
         with:
-          node-version: ${{ steps.toolchain.outputs.node-lts-version }}
+          node-version: ${{ steps.toolchain.outputs.node-previous-lts-version }}
 
-      - name: Setup Bun canary
+      - name: Setup Bun
         if: matrix.runtime == 'bun'
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: ${{ steps.toolchain.outputs.bun-test-version }}
+        uses: ./.github/actions/setup-bun
 
       - name: Setup Deno
         if: matrix.runtime == 'deno'
@@ -190,19 +188,9 @@ jobs:
           "$prefix_dir/bin/uniku" --help >/dev/null
           "$prefix_dir/bin/uniku" uuid >/dev/null
 
-      - name: Build CLI binary (smoke test)
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          cd packages/cli
-          bun scripts/build-binary.ts --target=bun-linux-x64 --name=uniku-linux-x64
-          bun scripts/build-binary.ts --target=bun-linux-arm64 --name=uniku-linux-arm64
-
-          for artifact in uniku-linux-x64 uniku-linux-arm64; do
-            tar -tzf "dist/${artifact}.tar.gz" | grep -qx 'uniku'
-            test -x "dist/${artifact}"
-          done
+  cli-binaries:
+    name: CLI Binaries
+    uses: ./.github/workflows/cli-binaries.yaml
 
   preview:
     name: Preview Release
