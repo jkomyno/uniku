@@ -1,97 +1,13 @@
+import { HEX_CODES, HEX_VALUES } from '../../common/hex'
 import { BufferError, ParseError } from '../../errors'
 import type { IdGenerator } from '../../generators'
-import { hexValue } from './hex'
 
 const UUID_BYTE_LENGTH = 16
 const UUID_STRING_LENGTH = 36
 
-// Mapping from UUID string position to byte index.
-// -1 indicates a dash position that should be skipped.
-// This avoids intermediate string allocations during parsing.
-const UUID_CHAR_TO_BYTE: number[] = [
-  0,
-  0,
-  1,
-  1,
-  2,
-  2,
-  3,
-  3, // chars 0-7 → bytes 0-3
-  -1, // char 8 is '-'
-  4,
-  4,
-  5,
-  5, // chars 9-12 → bytes 4-5
-  -1, // char 13 is '-'
-  6,
-  6,
-  7,
-  7, // chars 14-17 → bytes 6-7
-  -1, // char 18 is '-'
-  8,
-  8,
-  9,
-  9, // chars 19-22 → bytes 8-9
-  -1, // char 23 is '-'
-  10,
-  10,
-  11,
-  11,
-  12,
-  12,
-  13,
-  13,
-  14,
-  14,
-  15,
-  15, // chars 24-35 → bytes 10-15
-]
-
-// Whether each position is the high nibble (true) or low nibble (false)
-const UUID_CHAR_IS_HIGH: boolean[] = [
-  true,
-  false,
-  true,
-  false,
-  true,
-  false,
-  true,
-  false, // chars 0-7
-  false, // dash (ignored)
-  true,
-  false,
-  true,
-  false, // chars 9-12
-  false, // dash
-  true,
-  false,
-  true,
-  false, // chars 14-17
-  false, // dash
-  true,
-  false,
-  true,
-  false, // chars 19-22
-  false, // dash
-  true,
-  false,
-  true,
-  false,
-  true,
-  false,
-  true,
-  false,
-  true,
-  false,
-  true,
-  false, // chars 24-35
-]
-
-// Pre-computed lookup table for byte-to-hex conversion (0x00 -> "00", 0xff -> "ff")
-//
-// Note: this table must remain defined in the same module as `formatUuid`, otherwise the v8 optimizer
-// will cause a performance drop of ~36%.
-const HEX_TABLE: string[] = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'))
+// Where each byte's first hex digit sits in the canonical string.
+const BYTE_POSITIONS: number[] = [0, 2, 4, 6, 9, 11, 14, 16, 19, 21, 24, 26, 28, 30, 32, 34]
+const DASH = 45
 
 export function formatUuid(bytes: Uint8Array): string {
   if (bytes.length !== UUID_BYTE_LENGTH) {
@@ -107,31 +23,73 @@ export function formatUuid(bytes: Uint8Array): string {
   return formatUuidUnchecked(bytes)
 }
 
-export function formatUuidUnchecked(bytes: Uint8Array): string {
-  // Direct string concatenation - optimized for V8's string builder.
-  // This approach avoids loop overhead and intermediate allocations.
-  // See: https://github.com/uuidjs/uuid/pull/434
-  return (
-    HEX_TABLE[bytes[0]] +
-    HEX_TABLE[bytes[1]] +
-    HEX_TABLE[bytes[2]] +
-    HEX_TABLE[bytes[3]] +
-    '-' +
-    HEX_TABLE[bytes[4]] +
-    HEX_TABLE[bytes[5]] +
-    '-' +
-    HEX_TABLE[bytes[6]] +
-    HEX_TABLE[bytes[7]] +
-    '-' +
-    HEX_TABLE[bytes[8]] +
-    HEX_TABLE[bytes[9]] +
-    '-' +
-    HEX_TABLE[bytes[10]] +
-    HEX_TABLE[bytes[11]] +
-    HEX_TABLE[bytes[12]] +
-    HEX_TABLE[bytes[13]] +
-    HEX_TABLE[bytes[14]] +
-    HEX_TABLE[bytes[15]]
+/**
+ * Format 16 bytes without checking their length.
+ *
+ * Bytes 6 and 8 hold the version and variant, so callers can override them without a copy.
+ *
+ * Building the string in one call matters: V8 defers concatenation, then pays for it when the ID
+ * is first read.
+ */
+export function formatUuidUnchecked(
+  bytes: Uint8Array,
+  versionByte: number = bytes[6],
+  variantByte: number = bytes[8],
+): string {
+  const byte0 = HEX_CODES[bytes[0]]
+  const byte1 = HEX_CODES[bytes[1]]
+  const byte2 = HEX_CODES[bytes[2]]
+  const byte3 = HEX_CODES[bytes[3]]
+  const byte4 = HEX_CODES[bytes[4]]
+  const byte5 = HEX_CODES[bytes[5]]
+  const byte6 = HEX_CODES[versionByte]
+  const byte7 = HEX_CODES[bytes[7]]
+  const byte8 = HEX_CODES[variantByte]
+  const byte9 = HEX_CODES[bytes[9]]
+  const byte10 = HEX_CODES[bytes[10]]
+  const byte11 = HEX_CODES[bytes[11]]
+  const byte12 = HEX_CODES[bytes[12]]
+  const byte13 = HEX_CODES[bytes[13]]
+  const byte14 = HEX_CODES[bytes[14]]
+  const byte15 = HEX_CODES[bytes[15]]
+
+  return String.fromCharCode(
+    byte0 >> 8,
+    byte0 & 0xff,
+    byte1 >> 8,
+    byte1 & 0xff,
+    byte2 >> 8,
+    byte2 & 0xff,
+    byte3 >> 8,
+    byte3 & 0xff,
+    DASH,
+    byte4 >> 8,
+    byte4 & 0xff,
+    byte5 >> 8,
+    byte5 & 0xff,
+    DASH,
+    byte6 >> 8,
+    byte6 & 0xff,
+    byte7 >> 8,
+    byte7 & 0xff,
+    DASH,
+    byte8 >> 8,
+    byte8 & 0xff,
+    byte9 >> 8,
+    byte9 & 0xff,
+    DASH,
+    byte10 >> 8,
+    byte10 & 0xff,
+    byte11 >> 8,
+    byte11 & 0xff,
+    byte12 >> 8,
+    byte12 & 0xff,
+    byte13 >> 8,
+    byte13 & 0xff,
+    byte14 >> 8,
+    byte14 & 0xff,
+    byte15 >> 8,
+    byte15 & 0xff,
   )
 }
 
@@ -177,26 +135,25 @@ export function parseUuidFor(value: string, strategy: IdGenerator): Uint8Array {
     )
   }
 
-  // Parse bytes directly from UUID string without intermediate string allocations.
-  // This avoids the 9 allocations (5 slices + 4 concatenations) of the naive approach.
   const bytes = new Uint8Array(UUID_BYTE_LENGTH)
+  let digits = 0
 
-  for (let i = 0; i < UUID_STRING_LENGTH; i += 1) {
-    const byteIdx = UUID_CHAR_TO_BYTE[i]
-    if (byteIdx === -1) continue // Skip dash positions
+  for (let i = 0; i < UUID_BYTE_LENGTH; i += 1) {
+    const position = BYTE_POSITIONS[i]
+    const high = HEX_VALUES[value.charCodeAt(position)]
+    const low = HEX_VALUES[value.charCodeAt(position + 1)]
+    digits |= high | low
+    bytes[i] = (high << 4) | low
+  }
 
-    const nibble = hexValue(value.charCodeAt(i))
-    if (nibble === -1) {
-      throw new ParseError('INVALID_CHAR', `UUID string contains invalid hex character at position ${i}`, {
-        strategy,
-      })
-    }
-
-    if (UUID_CHAR_IS_HIGH[i]) {
-      bytes[byteIdx] = nibble << 4
-    } else {
-      bytes[byteIdx] |= nibble
-    }
+  // Valid digits never set a bit above the low nibble, so one check covers all 32.
+  if (digits > 0xf) {
+    const invalid = BYTE_POSITIONS.flatMap((position) => [position, position + 1]).find(
+      (position) => HEX_VALUES[value.charCodeAt(position)] > 0xf,
+    )
+    throw new ParseError('INVALID_CHAR', `UUID string contains invalid hex character at position ${invalid}`, {
+      strategy,
+    })
   }
 
   return bytes

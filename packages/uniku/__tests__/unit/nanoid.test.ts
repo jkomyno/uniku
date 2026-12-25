@@ -139,6 +139,46 @@ describe('nanoid', () => {
     })
   })
 
+  describe('create', () => {
+    const HEX = '0123456789abcdef'
+
+    it('binds an alphabet and length', () => {
+      const hexId = nanoid.create({ alphabet: HEX, length: 12 })
+
+      expect(hexId()).toMatch(/^[0-9a-f]{12}$/)
+      expect(hexId()).not.toBe(hexId())
+    })
+
+    it('uses the default alphabet and length for the options it is not given', () => {
+      expect(nanoid.create()()).toMatch(/^[A-Za-z0-9_-]{21}$/)
+      expect(nanoid.create({ length: 5 })()).toMatch(/^[A-Za-z0-9_-]{5}$/)
+      expect(nanoid.create({ alphabet: HEX })()).toMatch(/^[0-9a-f]{21}$/)
+    })
+
+    it('validates the exact length and alphabet, unlike nanoid.isValid', () => {
+      const hexId = nanoid.create({ alphabet: HEX, length: 12 })
+
+      expect(hexId.isValid(hexId())).toBe(true)
+      expect(hexId.isValid('0123456789a')).toBe(false)
+      expect(hexId.isValid('0123456789abc')).toBe(false)
+      expect(hexId.isValid('0123456789aG')).toBe(false)
+      expect(hexId.isValid('0123456789\u{1F984}')).toBe(false)
+      expect(hexId.isValid(123456789012)).toBe(false)
+    })
+
+    it('treats regular expression characters in an alphabet literally', () => {
+      const id = nanoid.create({ alphabet: ']^-\\', length: 4 })
+
+      expect(id.isValid(']^-\\')).toBe(true)
+      expect(id.isValid('abcd')).toBe(false)
+    })
+
+    it('rejects bad options when it is created', () => {
+      expect(() => nanoid.create({ alphabet: 'aa' })).toThrow(expect.objectContaining({ code: 'ALPHABET_DUPLICATE' }))
+      expect(() => nanoid.create({ length: 0 })).toThrow(expect.objectContaining({ code: 'LENGTH_OUT_OF_RANGE' }))
+    })
+  })
+
   describe('edge cases', () => {
     it('rejects size 0 instead of returning an empty id', () => {
       expect(() => nanoid(0)).toThrow(

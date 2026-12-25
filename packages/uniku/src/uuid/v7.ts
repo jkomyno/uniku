@@ -1,4 +1,6 @@
-import { rng } from '../common/random'
+import { HIGHEST_RANDOM, LOWEST_RANDOM, requireMsecs } from '../common/bounds'
+import { copyBytes } from '../common/bytes'
+import { pool, randomBytes, reserveRandom } from '../common/random'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
 import { BufferError, InvalidInputError } from '../errors'
 import { formatUuid, formatUuidUnchecked, isNilOrMaxBytes, isUuidVersion7, parseUuid } from './common/uuid'
@@ -49,6 +51,10 @@ export type UuidV7 = {
   fromBytes(bytes: Uint8Array): string
   /** Read the embedded Unix timestamp in milliseconds. */
   timestamp(id: string): number
+  /** Return the lowest UUID v7 for a millisecond. Pair it with `max()` to select IDs by creation time. */
+  min(msecs: number): string
+  /** Return the highest UUID v7 for a millisecond. */
+  max(msecs: number): string
   /** Return whether a value is a syntactically valid UUID v7 string. */
   isValid(id: unknown): id is string
   /** The nil UUID (all zeros) */
@@ -81,7 +87,15 @@ type V7State = {
  */
 const state: V7State = { msecs: -Infinity, seq: 0 }
 
-function writeV7BytesUnchecked(rnds: Uint8Array, msecs: number, seq: number, buf: Uint8Array, offset: number): void {
+/** Write a UUID v7 whose random tail is the 16-byte block of `rnds` starting at `start`. */
+function writeV7BytesUnchecked(
+  rnds: Uint8Array,
+  start: number,
+  msecs: number,
+  seq: number,
+  buf: Uint8Array,
+  offset: number,
+): void {
   // Keep this inline on the UUID v7 hot path. Using writeTimestamp48() here
   // benchmarked slower than the direct byte writes.
   buf[offset++] = (msecs / 0x10000000000) & 0xff
@@ -97,15 +111,15 @@ function writeV7BytesUnchecked(rnds: Uint8Array, msecs: number, seq: number, buf
   buf[offset++] = 0x80 | ((seq >>> 14) & 0x3f)
   buf[offset++] = (seq >>> 6) & 0xff
   // Lower seq bits plus 2 random bits to complete the 128-bit payload.
-  buf[offset++] = ((seq << 2) & 0xff) | (rnds[10] & 0x03)
-  buf[offset++] = rnds[11]
-  buf[offset++] = rnds[12]
-  buf[offset++] = rnds[13]
-  buf[offset++] = rnds[14]
-  buf[offset++] = rnds[15]
+  buf[offset++] = ((seq << 2) & 0xff) | (rnds[start + 10] & 0x03)
+  buf[offset++] = rnds[start + 11]
+  buf[offset++] = rnds[start + 12]
+  buf[offset++] = rnds[start + 13]
+  buf[offset++] = rnds[start + 14]
+  buf[offset++] = rnds[start + 15]
 }
 
-function writeV7Bytes(rnds: Uint8Array, msecs: number, seq: number, buf: Uint8Array, offset: number): void {
+function assertWritable(buf: Uint8Array, offset: number): void {
   if (!isWritableRange(buf, offset, UUID_BYTES)) {
     throw new BufferError(
       'BUFFER_OUT_OF_BOUNDS',
@@ -113,7 +127,12 @@ function writeV7Bytes(rnds: Uint8Array, msecs: number, seq: number, buf: Uint8Ar
       { strategy: 'uuid' },
     )
   }
-  writeV7BytesUnchecked(rnds, msecs, seq, buf, offset)
+}
+
+function timestampRangeExhausted(): InvalidInputError {
+  return new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', 'The clock is outside the UUID v7 timestamp range', {
+    strategy: 'uuid',
+  })
 }
 
 function v7WithOptions<TBuf extends Uint8Array = Uint8Array>(
@@ -145,16 +164,17 @@ function v7WithOptions<TBuf extends Uint8Array = Uint8Array>(
     })
   }
 
-  const rnds = optRandom ?? rng()
+  const rnds = optRandom ? copyBytes(optRandom, UUID_BYTES) : randomBytes(UUID_BYTES)
   const msecs = optMsecs ?? Date.now()
   // Derive a 31-bit sequence if not provided by the caller, matching the default hot path.
   const seq = optSeq ?? (rnds[6] << 23) | (rnds[7] << 16) | (rnds[8] << 8) | rnds[9]
 
   if (buf) {
-    writeV7Bytes(rnds, msecs, seq, buf, offset)
+    assertWritable(buf, offset)
+    writeV7BytesUnchecked(rnds, 0, msecs, seq, buf, offset)
     return buf
   }
-  writeV7BytesUnchecked(rnds, msecs, seq, reusableBuf, 0)
+  writeV7BytesUnchecked(rnds, 0, msecs, seq, reusableBuf, 0)
   return formatUuidUnchecked(reusableBuf)
 }
 
@@ -166,18 +186,21 @@ function v7(options?: UuidV7Options, buf?: undefined, offset?: number): string
  * Overload: caller provides a buffer slice to fill with UUID bytes.
  */
 function v7<TBuf extends Uint8Array = Uint8Array>(options: UuidV7Options | undefined, buf: TBuf, offset?: number): TBuf
-function v7<TBuf extends Uint8Array = Uint8Array>(options?: UuidV7Options, buf?: TBuf, offset?: number): string | TBuf {
+function v7<TBuf extends Uint8Array = Uint8Array>(options?: UuidV7Options, buf?: TBuf, offset = 0): string | TBuf {
   if (options) {
     return v7WithOptions(options, buf, offset)
   }
 
   // HOT PATH: Inline state management and byte generation for best performance
   const now = Date.now()
-  const rnds = rng()
+  const start = reserveRandom(UUID_BYTES)
 
   // Update state (inlined for performance)
   if (now > state.msecs) {
-    state.seq = (rnds[6] << 23) | (rnds[7] << 16) | (rnds[8] << 8) | rnds[9]
+    if (now < 0 || now > MAX_MSECS) {
+      throw timestampRangeExhausted()
+    }
+    state.seq = (pool[start + 6] << 23) | (pool[start + 7] << 16) | (pool[start + 8] << 8) | pool[start + 9]
     state.msecs = now
   } else {
     state.seq = (state.seq + 1) | 0
@@ -187,9 +210,7 @@ function v7<TBuf extends Uint8Array = Uint8Array>(options?: UuidV7Options, buf?:
       // call fail closed rather than write a timestamp that silently wraps to zero.
       if (state.msecs >= MAX_MSECS) {
         state.seq = 0x7fffffff
-        throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', 'UUID v7 timestamp range is exhausted', {
-          strategy: 'uuid',
-        })
+        throw timestampRangeExhausted()
       }
       state.seq = 0
       state.msecs++
@@ -197,10 +218,11 @@ function v7<TBuf extends Uint8Array = Uint8Array>(options?: UuidV7Options, buf?:
   }
 
   if (buf) {
-    writeV7Bytes(rnds, state.msecs, state.seq, buf, offset ?? 0)
+    assertWritable(buf, offset)
+    writeV7BytesUnchecked(pool, start, state.msecs, state.seq, buf, offset)
     return buf
   }
-  writeV7BytesUnchecked(rnds, state.msecs, state.seq, reusableBuf, 0)
+  writeV7BytesUnchecked(pool, start, state.msecs, state.seq, reusableBuf, 0)
   return formatUuidUnchecked(reusableBuf)
 }
 
@@ -220,6 +242,14 @@ function timestamp(id: string): number {
     msecs = msecs * 256 + bytes[i]
   }
   return msecs
+}
+
+function min(msecs: number): string {
+  return v7({ msecs: requireMsecs(msecs), counter: 0, random: LOWEST_RANDOM })
+}
+
+function max(msecs: number): string {
+  return v7({ msecs: requireMsecs(msecs), counter: MAX_SEQ, random: HIGHEST_RANDOM })
 }
 
 function isValid(id: unknown): id is string {
@@ -256,6 +286,8 @@ export const uuidv7: UuidV7 = Object.assign(v7, {
   toBytes: parseUuid,
   fromBytes: formatUuid,
   timestamp,
+  min,
+  max,
   isValid,
   NIL: '00000000-0000-0000-0000-000000000000',
   MAX: 'ffffffff-ffff-ffff-ffff-ffffffffffff',

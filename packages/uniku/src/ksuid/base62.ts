@@ -1,3 +1,5 @@
+import { alphabetCodes } from '../common/base32'
+import { writeTimestamp32 } from '../common/bytes'
 import { BufferError, ParseError } from '../errors'
 
 /**
@@ -13,10 +15,22 @@ import { BufferError, ParseError } from '../errors'
 
 // Base62 alphabet: digits (0-9), uppercase (A-Z), lowercase (a-z)
 const BASE62_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
-const BASE = 62n
-const MAX_KSUID_VALUE = (1n << 160n) - 1n
+const BASE62_CODES = alphabetCodes(BASE62_ALPHABET)
+const BASE = 62
 const KSUID_BYTES = 20
 const KSUID_STRING_LEN = 27
+
+// The 160-bit value is held as five big-endian 32-bit limbs and converted three digits at a time.
+// 62^3 keeps every intermediate below 2^50, inside the range where doubles are exact, so neither
+// direction needs BigInt.
+const LIMB_COUNT = 5
+const LIMB = 0x100000000
+const GROUP_DIGITS = 3
+const GROUP = BASE ** GROUP_DIGITS
+
+// Reused per call. Safe because both directions finish with them synchronously.
+const limbs = [0, 0, 0, 0, 0]
+const digits = new Uint8Array(KSUID_STRING_LEN)
 
 // Pre-computed decode table covering every UTF-16 code unit charCodeAt can
 // return, so lookups never go out of bounds and a single `=== 255` check
@@ -33,9 +47,6 @@ for (let i = 0; i < BASE62_ALPHABET.length; i += 1) {
 
 /**
  * Encode a 20-byte KSUID to a 27-character Base62 string.
- *
- * Algorithm: Convert the 160-bit number to base 62 using BigInt.
- * V8 has highly optimized BigInt operations for this size.
  */
 export function encodeBase62(bytes: Uint8Array): string {
   if (bytes.length !== KSUID_BYTES) {
@@ -46,30 +57,66 @@ export function encodeBase62(bytes: Uint8Array): string {
     )
   }
 
-  // Convert bytes to BigInt (big-endian)
-  let num = 0n
-  for (let i = 0; i < KSUID_BYTES; i += 1) {
-    num = (num << 8n) | BigInt(bytes[i])
+  for (let i = 0; i < LIMB_COUNT; i += 1) {
+    const at = i * 4
+    limbs[i] = ((bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3]) >>> 0
   }
 
-  // Convert to Base62 string (build from right to left)
-  // Direct string concatenation is faster than array + join in V8
-  let encoded = ''
-  while (num > 0n) {
-    const remainder = num % BASE
-    num = num / BASE
-    encoded = BASE62_ALPHABET[Number(remainder)] + encoded
+  // Divide by 62^3 repeatedly. Each remainder holds three digits, least significant group first.
+  let leading = 0
+  for (let at = KSUID_STRING_LEN - GROUP_DIGITS; at >= 0; at -= GROUP_DIGITS) {
+    let remainder = 0
+    for (let i = leading; i < LIMB_COUNT; i += 1) {
+      const value = remainder * LIMB + limbs[i]
+      limbs[i] = Math.floor(value / GROUP)
+      remainder = value - limbs[i] * GROUP
+    }
+    while (limbs[leading] === 0) {
+      leading += 1
+    }
+
+    const upper = Math.floor(remainder / BASE)
+    const first = Math.floor(upper / BASE)
+    digits[at] = BASE62_CODES[first]
+    digits[at + 1] = BASE62_CODES[upper - first * BASE]
+    digits[at + 2] = BASE62_CODES[remainder - upper * BASE]
   }
 
-  // Pad the result with the zero-character ('0') to ensure a fixed length
-  return encoded.padStart(KSUID_STRING_LEN, '0')
+  // Building the string in one call matters: V8 defers concatenation, then pays for it when the
+  // ID is first read.
+  return String.fromCharCode(
+    digits[0],
+    digits[1],
+    digits[2],
+    digits[3],
+    digits[4],
+    digits[5],
+    digits[6],
+    digits[7],
+    digits[8],
+    digits[9],
+    digits[10],
+    digits[11],
+    digits[12],
+    digits[13],
+    digits[14],
+    digits[15],
+    digits[16],
+    digits[17],
+    digits[18],
+    digits[19],
+    digits[20],
+    digits[21],
+    digits[22],
+    digits[23],
+    digits[24],
+    digits[25],
+    digits[26],
+  )
 }
 
 /**
  * Decode a 27-character Base62 string to a 20-byte KSUID.
- *
- * Algorithm: Convert Base62 string to BigInt, then to bytes.
- * V8 has highly optimized BigInt operations.
  */
 export function decodeBase62(str: string): Uint8Array {
   if (str.length !== KSUID_STRING_LEN) {
@@ -78,26 +125,30 @@ export function decodeBase62(str: string): Uint8Array {
     })
   }
 
-  // Convert Base62 string to BigInt
-  let num = 0n
   for (let i = 0; i < KSUID_STRING_LEN; i += 1) {
     const value = DECODING[str.charCodeAt(i)]
     if (value === 255) {
       throw new ParseError('INVALID_CHAR', `Invalid KSUID character: ${str[i]}`, { strategy: 'ksuid' })
     }
-    num = num * BASE + BigInt(value)
+    digits[i] = value
   }
 
-  if (num > MAX_KSUID_VALUE) {
-    throw new ParseError('VALUE_OUT_OF_RANGE', 'KSUID string exceeds 160-bit range', { strategy: 'ksuid' })
+  limbs.fill(0)
+  for (let at = 0; at < KSUID_STRING_LEN; at += GROUP_DIGITS) {
+    let carry = (digits[at] * BASE + digits[at + 1]) * BASE + digits[at + 2]
+    for (let i = LIMB_COUNT - 1; i >= 0; i -= 1) {
+      const value = limbs[i] * GROUP + carry
+      carry = Math.floor(value / LIMB)
+      limbs[i] = value - carry * LIMB
+    }
+    if (carry > 0) {
+      throw new ParseError('VALUE_OUT_OF_RANGE', 'KSUID string exceeds 160-bit range', { strategy: 'ksuid' })
+    }
   }
 
-  // Convert BigInt to bytes (big-endian)
   const bytes = new Uint8Array(KSUID_BYTES)
-  for (let i = KSUID_BYTES - 1; i >= 0; i -= 1) {
-    bytes[i] = Number(num & 0xffn)
-    num = num >> 8n
+  for (let i = 0; i < LIMB_COUNT; i += 1) {
+    writeTimestamp32(bytes, i * 4, limbs[i])
   }
-
   return bytes
 }

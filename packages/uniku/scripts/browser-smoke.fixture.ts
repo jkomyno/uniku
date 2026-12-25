@@ -8,6 +8,7 @@ import { sqid } from 'uniku/sqid'
 import { tsid } from 'uniku/tsid'
 import { typeid } from 'uniku/typeid'
 import { ulid } from 'uniku/ulid'
+import { uuid } from 'uniku/uuid'
 import { uuidv4 } from 'uniku/uuid/v4'
 import { uuidv5 } from 'uniku/uuid/v5'
 import { uuidv7 } from 'uniku/uuid/v7'
@@ -34,6 +35,9 @@ try {
   const v8Payload = uuidv8.toBytes('5c146b14-3c52-4afd-938a-375d0df1fbf6')
   if (uuidv8(v8Payload) !== '5c146b14-3c52-8afd-938a-375d0df1fbf6') {
     throw new Error('UUID v8 did not reproduce the RFC 9562 Appendix B.2 test vector.')
+  }
+  if (uuid.version(uuidv8(v8Payload)) !== 8) {
+    throw new Error('uniku/uuid did not read the version of a UUID v8.')
   }
   const sqidId = sqid([1, 2, 3])
   if (sqidId !== '86Rf07' || sqid.decode(sqidId).join(',') !== '1,2,3') {

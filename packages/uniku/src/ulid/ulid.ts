@@ -1,8 +1,9 @@
+import { HIGHEST_RANDOM, LOWEST_RANDOM, requireMsecs } from '../common/bounds'
 import { incrementBytesInPlace, writeTimestamp48 } from '../common/bytes'
-import { rng } from '../common/random'
+import { pool, randomBytes, reserveRandom } from '../common/random'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
 import { BufferError, InvalidInputError } from '../errors'
-import { bytesToUlid, decodeToBytes, decodeUlidTime, encodeRandom, encodeTime } from './crockford'
+import { bytesToUlid, bytesToUlidUnchecked, decodeToBytes, decodeUlidTime } from './crockford'
 
 export type UlidOptions = {
   /**
@@ -30,6 +31,10 @@ export type Ulid = {
   fromBytes(bytes: Uint8Array): string
   /** Read the embedded Unix timestamp in milliseconds. */
   timestamp(id: string): number
+  /** Return the lowest ULID for a millisecond. Pair it with `max()` to select IDs by creation time. */
+  min(msecs: number): string
+  /** Return the highest ULID for a millisecond. */
+  max(msecs: number): string
   /** Return whether a value is a syntactically valid ULID string. */
   isValid(id: unknown): id is string
   /** The nil ULID (all zeros) */
@@ -41,13 +46,9 @@ export type Ulid = {
 // Validation regex: first char [0-7] to prevent overflow, rest from Crockford alphabet
 const ULID_REGEX = /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/i
 const ULID_BYTES = 16
+const TIMESTAMP_BYTES = 6
 const RANDOM_BYTES = 10
 const MAX_MSECS = 0xffffffffffff
-
-type UlidState = {
-  msecs: number
-  lastRandom: Uint8Array
-}
 
 /**
  * Module-level state for maintaining monotonic ordering within the same millisecond.
@@ -57,30 +58,79 @@ type UlidState = {
  * - For isolated state, pass explicit `msecs` and `random` via options.
  * - Tests should mock Date.now() or provide explicit options for deterministic behavior.
  */
-const state: UlidState = {
-  msecs: -Infinity,
-  lastRandom: new Uint8Array(RANDOM_BYTES),
+let lastMsecs = -Infinity
+// The canonical bytes of the last generated ULID, and a view of their random portion.
+const lastBytes = new Uint8Array(ULID_BYTES)
+const lastRandom = lastBytes.subarray(TIMESTAMP_BYTES)
+
+function timestampRangeExhausted(): InvalidInputError {
+  return new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', 'The clock is outside the ULID timestamp range', {
+    strategy: 'ulid',
+  })
 }
 
-function writeUlidBytesUnchecked(time: number, random: Uint8Array, buf: Uint8Array, offset: number): void {
-  // Timestamp (48-bit big-endian milliseconds since Unix epoch) -> bytes 0-5
-  writeTimestamp48(buf, offset, time)
+/** Advance `lastBytes` to the next ULID in the monotonic sequence. */
+function advanceSequence(): void {
+  /**
+   * Note: by default, Cloudflare Workers "freezes" time during request handling to prevent
+   * side-channel attacks. This means that Date.now() will return the same value for the entire
+   * duration of a request.
+   * Implications:
+   * - all ULIDs generated within a single request will have the same timestamp.
+   * - the monotonic ordering will rely entirely on incrementing the random portion.
+   */
+  const now = Date.now()
 
-  // Random (80 bits) -> bytes 6-15
-  for (let i = 0; i < RANDOM_BYTES; i += 1) {
-    buf[offset + 6 + i] = random[i]
+  if (now > lastMsecs) {
+    if (now < 0 || now > MAX_MSECS) {
+      throw timestampRangeExhausted()
+    }
+    const start = reserveRandom(RANDOM_BYTES)
+    for (let i = 0; i < RANDOM_BYTES; i += 1) {
+      lastRandom[i] = pool[start + i]
+    }
+    lastMsecs = now
+    writeTimestamp48(lastBytes, 0, now)
+    return
   }
+
+  // Same millisecond or clock rollback: keep the last timestamp and increment the random portion.
+  if (incrementBytesInPlace(lastRandom)) {
+    return
+  }
+
+  // The whole 80-bit random portion wrapped to zero. Advance virtual time by one
+  // millisecond and start the new bucket from zero, mirroring how uuidv7 handles its
+  // counter overflow, instead of failing the generator until the wall clock catches up.
+  if (lastMsecs >= MAX_MSECS) {
+    // There is no later millisecond left in the 48-bit timestamp field. Keep the counter
+    // saturated so every further call fails closed, rather than emitting a timestamp that
+    // does not fit and that `isValid()` would reject.
+    lastRandom.fill(0xff)
+    throw timestampRangeExhausted()
+  }
+  lastMsecs += 1
+  writeTimestamp48(lastBytes, 0, lastMsecs)
 }
 
-function writeUlidBytes(time: number, random: Uint8Array, buf: Uint8Array, offset: number): void {
-  if (!isWritableRange(buf, offset, ULID_BYTES)) {
-    throw new BufferError(
-      'BUFFER_OUT_OF_BOUNDS',
-      `ULID byte range ${offset}:${offset + ULID_BYTES - 1} is out of buffer bounds`,
-      { strategy: 'ulid' },
-    )
+/** Build the canonical bytes of a ULID from explicit options, without touching the sequence. */
+function bytesFromOptions(options: UlidOptions): Uint8Array {
+  const { msecs, random } = options
+  if (msecs !== undefined && !isIntegerInRange(msecs, 0, MAX_MSECS)) {
+    throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', `Timestamp must be an integer between 0 and ${MAX_MSECS}`, {
+      strategy: 'ulid',
+    })
   }
-  writeUlidBytesUnchecked(time, random, buf, offset)
+  if (random && random.length < RANDOM_BYTES) {
+    throw new InvalidInputError('RANDOM_BYTES_TOO_SHORT', `Random bytes length must be >= ${RANDOM_BYTES} for ULID`, {
+      strategy: 'ulid',
+    })
+  }
+
+  const bytes = new Uint8Array(ULID_BYTES)
+  writeTimestamp48(bytes, 0, msecs ?? Date.now())
+  bytes.set((random ?? randomBytes(RANDOM_BYTES)).subarray(0, RANDOM_BYTES), TIMESTAMP_BYTES)
+  return bytes
 }
 
 /*
@@ -96,79 +146,37 @@ function ulidFn<TBuf extends Uint8Array = Uint8Array>(
   offset?: number,
 ): TBuf
 function ulidFn<TBuf extends Uint8Array = Uint8Array>(options?: UlidOptions, buf?: TBuf, offset = 0): string | TBuf {
-  let time: number
-  let random: Uint8Array
-
-  /**
-   * Note: by default, Cloudflare Workers "freezes" time during request handling to prevent
-   * side-channel attacks. This means that Date.now() will return the same value for the entire
-   * duration of a request.
-   * Implications:
-   * - all ULIDs generated within a single request will have the same timestamp.
-   * - the monotonic ordering will rely entirely on incrementing the random portion.
-   */
+  let bytes: Uint8Array = lastBytes
   if (options) {
-    // Explicit options provided - use them directly without monotonic state
-    const optMsecs = options.msecs
-    if (optMsecs !== undefined && !isIntegerInRange(optMsecs, 0, MAX_MSECS)) {
-      throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', `Timestamp must be an integer between 0 and ${MAX_MSECS}`, {
-        strategy: 'ulid',
-      })
-    }
-    time = optMsecs ?? Date.now()
-    const optRandom = options.random
-    if (optRandom) {
-      if (optRandom.length < RANDOM_BYTES) {
-        throw new InvalidInputError(
-          'RANDOM_BYTES_TOO_SHORT',
-          `Random bytes length must be >= ${RANDOM_BYTES} for ULID`,
-          {
-            strategy: 'ulid',
-          },
-        )
-      }
-      random = optRandom
-    } else {
-      random = rng()
-    }
+    bytes = bytesFromOptions(options)
   } else {
-    time = Date.now()
-
-    if (time > state.msecs) {
-      // New millisecond: generate fresh random
-      random = rng()
-      state.msecs = time
-      state.lastRandom.set(random.subarray(0, RANDOM_BYTES))
-    } else {
-      // Same millisecond or clock rollback: preserve last timestamp and increment random portion.
-      time = state.msecs
-      if (!incrementBytesInPlace(state.lastRandom)) {
-        // The whole 80-bit random portion wrapped to zero. Advance virtual time by one
-        // millisecond and start the new bucket from zero, mirroring how uuidv7 handles its
-        // counter overflow, instead of failing the generator until the wall clock catches up.
-        if (time >= MAX_MSECS) {
-          // There is no later millisecond left in the 48-bit timestamp field. Keep the counter
-          // saturated so every further call fails closed, rather than emitting a timestamp that
-          // does not fit and that `isValid()` would reject.
-          state.lastRandom.fill(0xff)
-          throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', 'ULID timestamp range is exhausted', {
-            strategy: 'ulid',
-          })
-        }
-        time += 1
-        state.msecs = time
-      }
-      random = state.lastRandom
-    }
+    advanceSequence()
   }
 
-  if (buf) {
-    writeUlidBytes(time, random, buf, offset)
-    return buf
+  if (!buf) {
+    return bytesToUlidUnchecked(bytes)
   }
+  if (!isWritableRange(buf, offset, ULID_BYTES)) {
+    throw new BufferError(
+      'BUFFER_OUT_OF_BOUNDS',
+      `ULID byte range ${offset}:${offset + ULID_BYTES - 1} is out of buffer bounds`,
+      { strategy: 'ulid' },
+    )
+  }
+  buf.set(bytes, offset)
+  return buf
+}
 
-  // String mode: encode directly without buffer allocation
-  return encodeTime(time) + encodeRandom(random)
+function min(msecs: number): string {
+  return ulidFn({ msecs: requireMsecs(msecs), random: LOWEST_RANDOM })
+}
+
+function max(msecs: number): string {
+  return ulidFn({ msecs: requireMsecs(msecs), random: HIGHEST_RANDOM })
+}
+
+function isValid(id: unknown): id is string {
+  return typeof id === 'string' && ULID_REGEX.test(id)
 }
 
 /**
@@ -198,18 +206,12 @@ function ulidFn<TBuf extends Uint8Array = Uint8Array>(options?: UlidOptions, buf
  * const restored = ulid.fromBytes(bytes)
  * ```
  */
-function isValid(id: unknown): id is string {
-  return typeof id === 'string' && ULID_REGEX.test(id)
-}
-
-/**
- * Generate a ULID string or write its 16 canonical bytes into a buffer.
- * ULIDs are URL-safe, carry a millisecond timestamp, and sort by creation time.
- */
 export const ulid: Ulid = Object.assign(ulidFn, {
   toBytes: (id: string) => decodeToBytes(id),
   fromBytes: (bytes: Uint8Array) => bytesToUlid(bytes),
   timestamp: (id: string) => decodeUlidTime(id),
+  min,
+  max,
   isValid,
   NIL: '00000000000000000000000000',
   MAX: '7ZZZZZZZZZZZZZZZZZZZZZZZZZ',

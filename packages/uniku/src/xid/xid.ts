@@ -1,4 +1,5 @@
-import { writeTimestamp32 } from '../common/bytes'
+import { HIGHEST_RANDOM, LOWEST_RANDOM, requireMsecs } from '../common/bounds'
+import { copyBytes, writeTimestamp32 } from '../common/bytes'
 import { randomBytes, randomUint32 } from '../common/random'
 import { resolveTimestampSecs } from '../common/timestamp'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
@@ -43,6 +44,10 @@ export type Xid = {
   toBytes(id: string): Uint8Array
   fromBytes(bytes: Uint8Array): string
   timestamp(id: string): number
+  /** Return the lowest XID for a timestamp. The format stores whole seconds, so the bound covers the full second. Pair it with `max()` to select IDs by creation time. */
+  min(msecs: number): string
+  /** Return the highest XID for a timestamp. The format stores whole seconds, so the bound covers the full second. */
+  max(msecs: number): string
   isValid(id: unknown): id is string
   NIL: string
   MAX: string
@@ -56,13 +61,8 @@ type XidState = {
 
 const state: XidState = { machineId: undefined, processId: undefined, counter: undefined }
 
-/** Copy pooled bytes before another random draw can refill their backing pool. */
-function freshRandom(count: number): Uint8Array {
-  return randomBytes(count).slice()
-}
-
 function initializeIdentity(): void {
-  if (state.machineId === undefined) state.machineId = freshRandom(MACHINE_ID_BYTES)
+  if (state.machineId === undefined) state.machineId = randomBytes(MACHINE_ID_BYTES)
   if (state.processId === undefined) state.processId = randomUint32() & MAX_PROCESS_ID
 }
 
@@ -131,7 +131,7 @@ function xidFn<TBuf extends Uint8Array = Uint8Array>(options?: XidOptions, buf?:
   if (options?.machineId === undefined || options.processId === undefined) {
     initializeIdentity()
   }
-  const machineId = options?.machineId ?? state.machineId!
+  const machineId = options?.machineId ? copyBytes(options.machineId, MACHINE_ID_BYTES) : state.machineId!
   const processId = options?.processId ?? state.processId!
   const counter = options?.counter ?? nextCounter()
 
@@ -162,6 +162,19 @@ function timestamp(id: string): number {
   return (((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0) * 1000
 }
 
+function min(msecs: number): string {
+  return xidFn({ msecs: requireMsecs(msecs), machineId: LOWEST_RANDOM, processId: 0, counter: 0 })
+}
+
+function max(msecs: number): string {
+  return xidFn({
+    msecs: requireMsecs(msecs),
+    machineId: HIGHEST_RANDOM,
+    processId: MAX_PROCESS_ID,
+    counter: MAX_COUNTER,
+  })
+}
+
 function isValid(id: unknown): id is string {
   return typeof id === 'string' && XID_REGEX.test(id)
 }
@@ -177,6 +190,8 @@ export const xid: Xid = Object.assign(xidFn, {
   toBytes,
   fromBytes,
   timestamp,
+  min,
+  max,
   isValid,
   NIL: '0'.repeat(20),
   MAX: encodeBase32Hex(new Uint8Array(12).fill(0xff)),

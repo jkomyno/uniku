@@ -9,22 +9,13 @@ async function importFreshUuidV7Module() {
   return import('@/src/uuid/v7')
 }
 
-async function importFreshUuidV7ModuleWithRandom(random: Uint8Array) {
-  vi.resetModules()
-  // oxlint-disable-next-line anti-slop/no-module-mocking -- the default uuidv7() path seeds its counter from the module-level rng(), which has no injection point
-  vi.doMock('@/src/common/random', () => ({
-    rng: () => random,
-  }))
-  return import('@/src/uuid/v7')
-}
-
-function randomBytesWithV7Sequence(seq: number): Uint8Array {
-  const random = new Uint8Array(16)
-  random[6] = (seq >>> 23) & 0xff
-  random[7] = (seq >>> 16) & 0xff
-  random[8] = (seq >>> 8) & 0xff
-  random[9] = seq & 0xff
-  return random
+/** Import a fresh module whose first counter is 0x7fffffff, the last value before overflow. */
+async function importUuidV7AtLastCounter() {
+  vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation((array) => {
+    if (array instanceof Uint8Array) array.fill(0xff)
+    return array
+  })
+  return importFreshUuidV7Module()
 }
 
 function compareBytes(left: Uint8Array, right: Uint8Array): number {
@@ -38,7 +29,6 @@ function compareBytes(left: Uint8Array, right: Uint8Array): number {
 
 describe('uuidv7', () => {
   afterEach(() => {
-    vi.doUnmock('@/src/common/random')
     vi.restoreAllMocks()
   })
 
@@ -255,7 +245,7 @@ describe('uuidv7', () => {
 
   describe('sequence overflow', () => {
     it('increments timestamp when sequence overflows', async () => {
-      const { uuidv7: freshUuidV7 } = await importFreshUuidV7ModuleWithRandom(randomBytesWithV7Sequence(0x7fffffff))
+      const { uuidv7: freshUuidV7 } = await importUuidV7AtLastCounter()
       const ms = 1_702_387_456_789
       vi.spyOn(Date, 'now').mockReturnValue(ms)
 
@@ -269,8 +259,17 @@ describe('uuidv7', () => {
       expect(compareBytes(freshUuidV7.toBytes(first), freshUuidV7.toBytes(second))).toBeLessThan(0)
     })
 
+    it('rejects a clock past 48 bits and recovers with it', async () => {
+      const { uuidv7: freshUuidV7 } = await importFreshUuidV7Module()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(MAX_MSECS + 1)
+      expect(() => freshUuidV7()).toThrow(expect.objectContaining({ code: 'TIMESTAMP_OUT_OF_RANGE' }))
+
+      clock.mockReturnValue(1_702_387_456_789)
+      expect(freshUuidV7.timestamp(freshUuidV7())).toBe(1_702_387_456_789)
+    })
+
     it('fails closed instead of wrapping the timestamp past 48 bits', async () => {
-      const { uuidv7: freshUuidV7 } = await importFreshUuidV7ModuleWithRandom(randomBytesWithV7Sequence(0x7fffffff))
+      const { uuidv7: freshUuidV7 } = await importUuidV7AtLastCounter()
       vi.spyOn(Date, 'now').mockReturnValue(MAX_MSECS)
 
       const first = freshUuidV7()

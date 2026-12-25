@@ -1,4 +1,5 @@
-import { writeTimestamp32 } from '../common/bytes'
+import { HIGHEST_RANDOM, LOWEST_RANDOM, requireMsecs } from '../common/bounds'
+import { copyBytes, writeTimestamp32 } from '../common/bytes'
 import { randomBytes, randomUint32 } from '../common/random'
 import { resolveTimestampSecs } from '../common/timestamp'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
@@ -25,6 +26,9 @@ const MAX_COUNTER = 0xffffff
 
 // Validation regex: case-insensitive per KTD7, matching bson's ObjectId.isValid()
 const OBJECTID_REGEX = /^[0-9a-f]{24}$/i
+
+// Reused for string output. Safe because encodeObjectIdHex() consumes it synchronously.
+const stringBuffer = new Uint8Array(OBJECTID_BYTES)
 
 export type ObjectIdOptions = {
   /**
@@ -63,6 +67,10 @@ export type ObjectId = {
   fromBytes(bytes: Uint8Array): string
   /** Read the embedded Unix timestamp in milliseconds. */
   timestamp(id: string): number
+  /** Return the lowest ObjectID for a timestamp. The format stores whole seconds, so the bound covers the full second. Pair it with `max()` to select IDs by creation time. */
+  min(msecs: number): string
+  /** Return the highest ObjectID for a timestamp. The format stores whole seconds, so the bound covers the full second. */
+  max(msecs: number): string
   /** Return whether a value is a syntactically valid ObjectID string. */
   isValid(id: unknown): id is string
   /** The nil ObjectID (all zeros) */
@@ -89,17 +97,6 @@ type ObjectIdState = {
 const state: ObjectIdState = {
   random: undefined,
   counter: undefined,
-}
-
-/**
- * Draw 5 fresh random bytes into a newly-owned buffer, copying immediately so the
- * result is unaffected by any later pool refill triggered by other random draws
- * (e.g. the counter's `randomUint32()` call) before these bytes are consumed.
- */
-function freshRandom(): Uint8Array {
-  const bytes = new Uint8Array(RANDOM_BYTES)
-  bytes.set(randomBytes(RANDOM_BYTES))
-  return bytes
 }
 
 function writeObjectIdBytesUnchecked(
@@ -170,12 +167,12 @@ function objectIdFn<TBuf extends Uint8Array = Uint8Array>(
     // `state` (see KTD2). This is what makes options-based generation deterministic
     // when all three fields are supplied.
     secs = optSecs ?? Math.floor(Date.now() / 1000)
-    random = optRandom ?? freshRandom()
+    random = optRandom ? copyBytes(optRandom, RANDOM_BYTES) : randomBytes(RANDOM_BYTES)
     counter = optCounter ?? randomUint32() & MAX_COUNTER
   } else {
     // Lazily initialize persistent state on first no-option call.
     if (state.random === undefined) {
-      state.random = freshRandom()
+      state.random = randomBytes(RANDOM_BYTES)
     }
     if (state.counter === undefined) {
       state.counter = randomUint32() & MAX_COUNTER
@@ -207,9 +204,8 @@ function objectIdFn<TBuf extends Uint8Array = Uint8Array>(
     return buf
   }
 
-  const bytes = new Uint8Array(OBJECTID_BYTES)
-  writeObjectIdBytesUnchecked(secs, random, counter, bytes, 0)
-  return encodeObjectIdHex(bytes)
+  writeObjectIdBytesUnchecked(secs, random, counter, stringBuffer, 0)
+  return encodeObjectIdHex(stringBuffer)
 }
 
 /**
@@ -243,6 +239,14 @@ function timestamp(id: string): number {
   // First 4 bytes are big-endian timestamp (seconds since Unix epoch)
   const secs = ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0
   return secs * 1000
+}
+
+function min(msecs: number): string {
+  return objectIdFn({ msecs: requireMsecs(msecs), counter: 0, random: LOWEST_RANDOM })
+}
+
+function max(msecs: number): string {
+  return objectIdFn({ msecs: requireMsecs(msecs), counter: MAX_COUNTER, random: HIGHEST_RANDOM })
 }
 
 /**
@@ -286,6 +290,8 @@ export const objectid: ObjectId = Object.assign(objectIdFn, {
   toBytes,
   fromBytes,
   timestamp,
+  min,
+  max,
   isValid,
   NIL: '0'.repeat(24),
   MAX: 'f'.repeat(24),

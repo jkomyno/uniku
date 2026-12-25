@@ -26,7 +26,7 @@ describe('random pool', () => {
     const getRandomValues = mockIncrementingRandomFill()
     const { randomBytes } = await importFreshRandomModule()
 
-    expect(randomBytes(256).every((byte) => byte === 0)).toBe(true)
+    expect(randomBytes(4096).every((byte) => byte === 0)).toBe(true)
     expect([...randomBytes(4)]).toEqual([1, 1, 1, 1])
     expect(getRandomValues).toHaveBeenCalledTimes(2)
   })
@@ -35,10 +35,20 @@ describe('random pool', () => {
     const getRandomValues = mockIncrementingRandomFill()
     const { randomBytes } = await importFreshRandomModule()
 
-    randomBytes(254)
+    randomBytes(4094)
 
     expect([...randomBytes(4)]).toEqual([1, 1, 1, 1])
     expect(getRandomValues).toHaveBeenCalledTimes(2)
+  })
+
+  it('returns bytes that survive a later refill', async () => {
+    mockIncrementingRandomFill()
+    const { randomBytes } = await importFreshRandomModule()
+
+    const first = randomBytes(4)
+    randomBytes(4096)
+
+    expect([...first]).toEqual([0, 0, 0, 0])
   })
 
   it('generates distinct uint32 values within the expected collision threshold', async () => {
@@ -52,16 +62,6 @@ describe('random pool', () => {
   })
 
   it('generates distinct pooled byte chunks within the expected collision threshold', async () => {
-    const { rng } = await importFreshRandomModule()
-
-    expectDistinctRandomSamples({
-      count: 10_000,
-      randomBits: 128,
-      generate: () => bytesToHex(rng()),
-    })
-  })
-
-  it('generates distinct direct-filled byte chunks within the expected collision threshold', async () => {
     const { randomBytes } = await importFreshRandomModule()
 
     expectDistinctRandomSamples({
