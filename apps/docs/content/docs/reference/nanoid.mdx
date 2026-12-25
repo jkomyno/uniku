@@ -13,6 +13,23 @@ const inviteCode = nanoid()
 // 'tCDaBJOIwLpjLMxN_DYdU' (string)
 ```
 
-`nanoid.isValid()` only checks that a value is a non-empty run of the default URL-safe alphabet. A nanoid carries neither a length nor an alphabet, so it cannot verify either: any length is accepted, and an ID built from a custom alphabet passes whenever that alphabet is a subset of the default one — a hex-only alphabet, for example. Compare `id.length` yourself when the boundary needs one size.
+## Custom alphabet and length
+
+`nanoid.create()` validates an alphabet and length once and returns a generator bound to them. Its `isValid()` checks the exact length and the alphabet.
+
+```ts
+const inviteCode = nanoid.create({ alphabet: '23456789ABCDEFGHJKMNPQRSTUVWXYZ', length: 8 })
+
+const code = inviteCode()
+// 'K7QX2MNB' (string)
+inviteCode.isValid(code) // true
+inviteCode.isValid('k7qx2mnb') // false
+```
+
+A shorter ID or a smaller alphabet collides sooner. The [ID picker](/docs/guides/choosing-an-id) shows the odds for a workload.
+
+## Validation
+
+`nanoid.isValid()` only checks that a value is a non-empty run of the default URL-safe alphabet. A nanoid carries neither a length nor an alphabet, so it cannot verify either. Any length is accepted, and an ID built from a custom alphabet passes whenever that alphabet is a subset of the default one. Use a `nanoid.create()` generator when the boundary needs one length or alphabet.
 
 <ApiReference generator="nanoid" />

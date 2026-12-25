@@ -12,6 +12,7 @@ import { sqid } from 'uniku/sqid'
 import { tsid } from 'uniku/tsid'
 import { typeid } from 'uniku/typeid'
 import { ulid } from 'uniku/ulid'
+import { uuid } from 'uniku/uuid'
 import { uuidv4 } from 'uniku/uuid/v4'
 import { uuidv5 } from 'uniku/uuid/v5'
 import { uuidv7 } from 'uniku/uuid/v7'
@@ -269,6 +270,10 @@ app.get('/uuid-v8/vector', (c) => {
   const buf = new Uint8Array(20)
   uuidv8(payload, buf, 4)
   return c.json({ id: uuidv8(payload), fromBuffer: uuidv8.fromBytes(buf.subarray(4)) })
+})
+
+app.get('/uuid/versions', (c) => {
+  return c.json({ v4: uuid.version(uuidv4()), v7: uuid.version(uuidv7()), nil: uuid.version(uuid.NIL) })
 })
 
 app.get('/sqid/vector', (c) => {

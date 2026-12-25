@@ -64,6 +64,24 @@ Use `UUID_TO_BIN(id)` without the flag, or bind `uuidv7.toBytes(id)` directly. B
 
 UUID v4 is a poor fit for an InnoDB primary key. Each insert lands at a random position in the clustered index, so InnoDB splits pages across the whole index instead of appending to the last one. The [MySQL manual](https://dev.mysql.com/doc/refman/8.4/en/innodb-physical-structure.html) says pages filled in sequential order end up about 15/16 full, and pages filled in random order end up between 1/2 and 15/16 full. Use UUID v7 when the key must be a UUID. Use [TSID](/docs/reference/tsid) when a `BIGINT` column works, since it takes 8 bytes.
 
+### Select rows by creation time
+
+A time-ordered primary key already sorts by creation time, so you can select a time range without a separate indexed column. `min(msecs)` and `max(msecs)` return the lowest and highest ID for a timestamp:
+
+```ts
+import { uuidv7 } from 'uniku/uuid/v7'
+
+const from = uuidv7.min(Date.UTC(2026, 11, 1))
+const until = uuidv7.min(Date.UTC(2027, 0, 1))
+// WHERE id >= from AND id < until
+```
+
+UUID v7, ULID, KSUID, ObjectID, XID, TypeID, and TSID have both helpers. TypeID takes the prefix first, as in `typeid.min('order', msecs)`. TSID takes an optional epoch second, or you can call them on a `tsid.create()` generator.
+
+KSUID, ObjectID, and XID store whole seconds, so their bounds cover the full second that contains `msecs`. The time in an ID comes from the clock of the machine that made it. After a clock rollback or a counter overflow, UUID v7, ULID, TypeID, and TSID can carry a time ahead of that clock.
+
+For a string column, the database must compare bytes. Use the `C` collation in PostgreSQL or a binary collation in MySQL for KSUID, whose alphabet mixes upper and lower case.
+
 ## An ID derived from something you already have
 
 A service may need an ID derived from a value it already holds, such as a session ID from a third-party tool. UUID v5 derives a UUID from a name and namespace. [Sqids](/docs/reference/sqid) encodes numeric keys for routes that need to recover those keys from the public ID.

@@ -306,6 +306,50 @@ describe('tsid', () => {
     })
   })
 
+  describe('create', () => {
+    const NOW = 1_700_000_000_000
+    const EPOCH = 1_600_000_000_000
+
+    it('binds the epoch and node layout', () => {
+      const orderId = tsid.create({ epoch: EPOCH, node: 5, nodeBits: 4 })
+
+      expect(orderId({ msecs: NOW, counter: 7 })).toBe(
+        tsid({ epoch: EPOCH, node: 5, nodeBits: 4, msecs: NOW, counter: 7 }),
+      )
+      expect(orderId.timestamp(orderId({ msecs: NOW }))).toBe(NOW)
+      expect(orderId.min(NOW)).toBe(tsid.min(NOW, EPOCH))
+      expect(orderId.max(NOW)).toBe(tsid.max(NOW, EPOCH))
+    })
+
+    it('writes bytes into a buffer', () => {
+      const orderId = tsid.create({ epoch: EPOCH, node: 5 })
+      const options = { msecs: NOW, counter: 7 }
+
+      expect(tsid.fromBytes(orderId(options, new Uint8Array(12), 4).subarray(4))).toBe(orderId(options))
+    })
+
+    it('shares one sequence with tsid(), so equal layouts never repeat an ID', async () => {
+      const { tsid: freshTsid } = await importFreshTsidModule()
+      vi.spyOn(Date, 'now').mockReturnValue(NOW)
+      const left = freshTsid.create({ node: 1 })
+      const right = freshTsid.create({ node: 1 })
+
+      const ids = Array.from({ length: 3_000 }, () => [left(), right(), freshTsid({ node: 1 })]).flat()
+
+      expect(ids.every((id, index) => index === 0 || id > ids[index - 1])).toBe(true)
+    })
+
+    it('uses the default layout without options', () => {
+      expect(tsid.create()({ msecs: NOW, counter: 0 }) >> 22n).toBe(BigInt(NOW - TSID_EPOCH))
+    })
+
+    it('rejects a bad layout when it is created', () => {
+      expect(() => tsid.create({ nodeBits: 21 })).toThrow(expect.objectContaining({ code: 'NODE_BITS_OUT_OF_RANGE' }))
+      expect(() => tsid.create({ node: 1024 })).toThrow(expect.objectContaining({ code: 'NODE_OUT_OF_RANGE' }))
+      expect(() => tsid.create({ epoch: 0.5 })).toThrow(expect.objectContaining({ code: 'EPOCH_INVALID' }))
+    })
+  })
+
   describe('NIL and MAX constants', () => {
     it('has correct NIL constant', () => {
       expect(tsid.NIL).toBe(0n)

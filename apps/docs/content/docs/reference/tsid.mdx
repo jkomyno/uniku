@@ -24,6 +24,21 @@ const next = tsid({ node: 1, nodeBits: 20 })
 // next > id, even when both calls occur in the same millisecond
 ```
 
+## Bind a layout once
+
+An epoch or node layout belongs to a deployment, not to one call. `tsid.create()` validates it once and returns a generator that also reads timestamps with the right epoch:
+
+```ts
+const orderId = tsid.create({ epoch: Date.UTC(2026, 0, 1), node: 7 })
+
+const id = orderId()
+orderId.timestamp(id) // milliseconds since the Unix epoch
+```
+
+A TSID does not record its epoch. With plain `tsid.timestamp(id, epoch)` you have to pass the same epoch yourself.
+
+## Explicit timestamps and counters
+
 An explicit `msecs` or `counter` bypasses that sequence. For repeated generation
 at a fixed timestamp, supply distinct counters and advance the timestamp on
 counter overflow. Separate processes must coordinate node IDs themselves.

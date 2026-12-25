@@ -11,6 +11,8 @@ export const generator = Object.assign(mainFunction, {
   toBytes: parseFunction,    // String → Uint8Array (where applicable)
   fromBytes: formatFunction, // Uint8Array → String (where applicable)
   timestamp: extractTime,    // Extract timestamp (time-ordered only)
+  min: lowestAt,             // Lowest ID for a timestamp in milliseconds (time-ordered only)
+  max: highestAt,            // Highest ID for a timestamp in milliseconds (time-ordered only)
   isValid: validator,        // Type guard: (id: unknown) => id is string
   NIL: '...',                // Nil/zero value constant
   MAX: '...',                // Maximum value constant
@@ -31,6 +33,9 @@ export const tsid = Object.assign(tsidFn, {
   toString: encodeFunction,  // bigint → string (NEW: boundary conversion, absent on string-primary generators)
   fromString: decodeFunction, // string → bigint (NEW: boundary conversion)
   timestamp: extractTime,    // bigint → number (ms since epoch)
+  min: lowestAt,             // (msecs, epoch?) → bigint
+  max: highestAt,            // (msecs, epoch?) → bigint
+  create: bindLayout,        // ({ epoch, node, nodeBits }) → generator bound to one layout
   isValid: validator,        // Type guard: (id: unknown) => id is bigint
   NIL: 0n,                   // Nil/zero value constant
   MAX: 2n ** 64n - 1n,       // Maximum value constant
@@ -118,12 +123,17 @@ Define an options type with these optional fields:
 
 ## Monotonic State (Time-Ordered Generators)
 
-For time-ordered IDs (uuidv7, ulid, ksuid):
+For monotonic IDs (uuidv7, ulid, and typeid, which delegates to uuidv7):
 
 - Maintain module-level state tracking last timestamp and sequence/random
 - Document that state persists in serverless warm starts
 - When same millisecond: increment sequence or random portion
 - When new millisecond: reset with fresh random
+
+`ksuid` keeps no state: it orders by second, and IDs within a second sort randomly.
+
+Add every new state machine to `__tests__/unit/monotonic-state.test.ts`, which replays random
+clock histories against a reference model.
 
 ### Always-Incrementing Counter Variant (objectid)
 
@@ -162,15 +172,24 @@ above rather than a repeat of either one:
   wall-clock time by 1ms and reset `state.counter` to 0, rather than throwing. This is necessary
   because the counter's bit width (12 bits by default, 4096 values/ms) is a realistic throughput
   ceiling, unlike ULID's 80-bit random field which effectively never overflows.
-- As with every other generator's monotonic state, passing any of `msecs`/`epoch`/`node`/
-  `nodeBits`/`counter` via options computes the packed value purely from the given/defaulted
-  inputs without reading or mutating `state` at all.
+- **Configuration keeps the state:** `epoch`, `node`, and `nodeBits` shape the packed value, but
+  calls that set only those still advance the shared sequence. So do generators from
+  `tsid.create()`. Passing `msecs` or `counter` computes the value without reading or mutating
+  `state`.
 
 ## Random Byte Handling
 
 - Use `globalThis.crypto.getRandomValues()` for portability
-- Implement byte pooling for hot paths (pre-allocate buffer, refill when exhausted)
-- Pool size: 256 bytes is standard
+- Draw from the shared 4 KB pool in `src/common/random.ts`. `reserveRandom(count)` returns an
+  offset into `pool`. Use those bytes before any other call can refill the pool. Use
+  `randomBytes(count)` when the bytes must outlive the call
+- Never read `globalThis.crypto` at import time. A polyfill may install it later
+
+## String Building
+
+Build the whole ID with one `String.fromCharCode` call. V8 defers `+=` concatenation and pays for
+it when the ID is first read, so a benchmark that never reads the result hides the cost. A slice of
+a larger pre-rendered string is fast but keeps that whole string in memory for as long as the ID.
 
 ## Validation
 
@@ -213,11 +232,14 @@ strategy prefix — `strategy` carries the attribution.
 Each generator has its own entry point (no barrel exports):
 - `uniku/uuid/v4`, `uniku/uuid/v5`, `uniku/uuid/v7`, `uniku/ulid`, etc.
 
+Register a new entry point in `scripts/entrypoints.mjs` and in both export maps of `package.json`.
+
 Versioned generators use a versioned subpath: `uniku/uuid/v4`, `uniku/uuid/v5`, `uniku/uuid/v7`, `uniku/uuid/v8`, and
 `uniku/cuid/v2` (the canonical CUID2 entry point). `uniku/cuid2` is a deprecated
 alias for `uniku/cuid/v2` — it still works but should not be used in new code.
 
-Two non-generator, metadata-only entry points follow the same standalone-module convention:
+Three entry points that generate nothing follow the same standalone-module convention:
+- `uniku/uuid` — validation, version lookup, and byte conversion for UUIDs of any version.
 - `uniku/errors` — the shared error classes.
 - `uniku/generators` — `ID_GENERATORS` (the canonical ordered list of supported ID generators) and its derived `IdGenerator` union.
 

@@ -3,10 +3,11 @@
  * Same-runner A/B benchmark of uniku against another checkout.
  *
  * Runs only the uniku side of compat.bench.ts, once per checkout per repetition,
- * alternating which checkout goes first. Each checkout runs its own bench file
- * against its own build, so both packages must be built first. Writes the
- * per-row medians of each side to `base.json` and `head.json`, which
- * bench-compare.ts reads as baseline and current.
+ * alternating which checkout goes first, on Node.js and on Bun. Each checkout runs
+ * its own bench file against its own build, so both packages must be built first.
+ * Writes the per-row medians to `base-node.json`, `head-node.json`,
+ * `base-bun.json`, and `head-bun.json`. bench-compare.ts reads a base and head pair
+ * as baseline and current, and bench-runtimes.ts reads both head files.
  *
  * Usage:
  *   bun scripts/bench-ab.ts <base-package-dir> <output-dir>
@@ -19,7 +20,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { runCompatBenchProcess } from './bench-compat'
-import { aggregateBenchResults, type BenchResults } from './bench-results'
+import { aggregateBenchResults, BENCH_RUNTIMES, type BenchResults, type BenchRuntime } from './bench-results'
 
 export const AB_SIDES = ['base', 'head'] as const
 export type AbSide = (typeof AB_SIDES)[number]
@@ -53,25 +54,30 @@ async function run(): Promise<void> {
   mkdirSync(reportDirectory, { recursive: true })
 
   const runs = planAbRuns(Number(Bun.env.UNIKU_BENCH_AB_REPETITIONS ?? DEFAULT_REPETITIONS))
-  const completed: { side: AbSide; result: BenchResults }[] = []
+  const completed: { side: AbSide; runtime: BenchRuntime; result: BenchResults }[] = []
   for (const [repetition, order] of runs.entries()) {
-    for (const side of order) {
-      console.log(`\n## Repetition ${repetition + 1}/${runs.length}: ${side} (${packageRoots[side]})\n`)
-      const reportPath = join(reportDirectory, `${side}-${repetition + 1}.json`)
-      const result = await runCompatBenchProcess({
-        packageRoot: packageRoots[side],
-        implementation: 'uniku',
-        reportPath,
-      })
-      completed.push({ side, result })
+    for (const runtime of BENCH_RUNTIMES) {
+      for (const side of order) {
+        console.log(`\n## Repetition ${repetition + 1}/${runs.length}: ${side} on ${runtime} (${packageRoots[side]})\n`)
+        const result = await runCompatBenchProcess({
+          packageRoot: packageRoots[side],
+          implementation: 'uniku',
+          runtime,
+          reportPath: join(reportDirectory, `${side}-${runtime}-${repetition + 1}.json`),
+        })
+        completed.push({ side, runtime, result })
+      }
     }
   }
 
-  for (const side of AB_SIDES) {
-    const aggregate = aggregateBenchResults(completed.filter((run) => run.side === side).map(({ result }) => result))
-    const outputPath = join(outputDirectory, `${side}.json`)
-    writeFileSync(outputPath, `${JSON.stringify(aggregate, null, 2)}\n`)
-    console.log(`Wrote ${outputPath}`)
+  for (const runtime of BENCH_RUNTIMES) {
+    for (const side of AB_SIDES) {
+      const results = completed.filter((run) => run.side === side && run.runtime === runtime)
+      const outputPath = join(outputDirectory, `${side}-${runtime}.json`)
+      const aggregate = aggregateBenchResults(results.map(({ result }) => result))
+      writeFileSync(outputPath, `${JSON.stringify(aggregate, null, 2)}\n`)
+      console.log(`Wrote ${outputPath}`)
+    }
   }
 }
 

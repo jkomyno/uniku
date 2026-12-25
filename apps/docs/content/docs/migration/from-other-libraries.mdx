@@ -29,8 +29,8 @@ The rest of `uuid`'s API maps onto uniku's per-generator methods, scoped to the 
 | --- | --- |
 | `parse(id)` | Each UUID module exposes `toBytes(id)`. It checks length, separators, and hex characters, and accepts every version and both sentinels. |
 | `stringify(bytes)` | Each UUID module exposes `fromBytes(bytes)`. |
-| `validate(id)` | Each UUID module exposes `isValid(id)` for its version. |
-| `version(id)` | Implied by which `isValid` matches: each accepts only its own version. |
+| `validate(id)` | `uuid.isValid(id)` from `uniku/uuid` accepts every version. Each generator's `isValid(id)` accepts its own version. |
+| `version(id)` | `uuid.version(id)` from `uniku/uuid`. |
 
 ### Name-based UUID v5
 

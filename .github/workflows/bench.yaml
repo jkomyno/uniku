@@ -17,6 +17,8 @@ on:
       - "vitest.config.base.ts"
       # The competitor table also measures the reference packages' versions.
       - "pnpm-lock.yaml"
+      - "mise.toml"
+      - ".github/actions/setup-bench-runtimes/**"
       - ".github/workflows/bench.yaml"
   pull_request:
     paths:
@@ -31,6 +33,8 @@ on:
       - "packages/uniku/vitest.config.ts"
       - "tsdown.config.base.ts"
       - "vitest.config.base.ts"
+      - "mise.toml"
+      - ".github/actions/setup-bench-runtimes/**"
       - ".github/workflows/bench.yaml"
   schedule:
     # Weekly competitor run, so reference package releases show up without a uniku change.
@@ -51,7 +55,7 @@ jobs:
     name: Benchmark vs Merge Base
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       BASE_BRANCH_SHA: ${{ github.event.pull_request.base.sha }}
@@ -65,8 +69,8 @@ jobs:
       - name: Setup Node.js
         uses: ./.github/actions/setup-node
 
-      - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+      - name: Setup benchmark runtimes
+        uses: ./.github/actions/setup-bench-runtimes
 
       - name: Check out merge base
         run: |
@@ -90,6 +94,10 @@ jobs:
         run: pnpm --filter uniku build
         working-directory: ${{ env.BASE_DIR }}
 
+      # Both sides must measure the same way, so a harness change never looks like a speed change.
+      - name: Share the head harness with the merge base
+        run: cp packages/uniku/__tests__/bench/harness.ts "$BASE_DIR/packages/uniku/__tests__/bench/harness.ts"
+
       - name: Run A/B benchmarks
         run: bun scripts/bench-ab.ts "$BASE_DIR/packages/uniku" "$RUNNER_TEMP/bench-ab"
         working-directory: packages/uniku
@@ -98,21 +106,30 @@ jobs:
         id: compare
         working-directory: packages/uniku
         run: |
-          set +e
-          OUTPUT=$(CI=true bun scripts/bench-compare.ts "$RUNNER_TEMP/bench-ab/base.json" "$RUNNER_TEMP/bench-ab/head.json" 2>&1)
-          EXIT_CODE=$?
-          set -e
+          results="$RUNNER_TEMP/bench-ab"
+          comparison="$RUNNER_TEMP/bench-comparison.md"
+          has_regression=false
 
-          printf '%s\n' "$OUTPUT" > "$RUNNER_TEMP/bench-comparison.md"
+          for runtime in node bun; do
+            set +e
+            OUTPUT=$(CI=true bun scripts/bench-compare.ts "$results/base-$runtime.json" "$results/head-$runtime.json" 2>&1)
+            EXIT_CODE=$?
+            set -e
 
-          if [ "$EXIT_CODE" -eq 1 ]; then
-            echo "has_regression=true" >> "$GITHUB_OUTPUT"
-          elif [ "$EXIT_CODE" -eq 0 ]; then
-            echo "has_regression=false" >> "$GITHUB_OUTPUT"
-          else
-            printf '%s\n' "$OUTPUT"
-            exit "$EXIT_CODE"
-          fi
+            if [ "$EXIT_CODE" -eq 1 ]; then
+              has_regression=true
+            elif [ "$EXIT_CODE" -ne 0 ]; then
+              printf '%s\n' "$OUTPUT"
+              exit "$EXIT_CODE"
+            fi
+
+            title="Node.js $(node --version)"
+            if [ "$runtime" = bun ]; then title="Bun v$(bun --version)"; fi
+            printf '### %s\n\n%s\n\n' "$title" "$OUTPUT" >> "$comparison"
+          done
+
+          bun scripts/bench-runtimes.ts "$results/head-node.json" "$results/head-bun.json" >> "$comparison"
+          echo "has_regression=$has_regression" >> "$GITHUB_OUTPUT"
 
       - name: Compare bundle sizes
         working-directory: packages/uniku
@@ -125,7 +142,9 @@ jobs:
         working-directory: packages/uniku
         run: |
           set -o pipefail
-          pnpm bench:cold-start | tee "$RUNNER_TEMP/cold-start.md"
+          node scripts/bench-cold-start.mjs | tee "$RUNNER_TEMP/cold-start.md"
+          echo | tee -a "$RUNNER_TEMP/cold-start.md"
+          bun scripts/bench-cold-start.mjs | tee -a "$RUNNER_TEMP/cold-start.md"
 
       - name: Create PR comment artifact
         env:
@@ -137,7 +156,7 @@ jobs:
             echo "<!-- benchmark-results -->"
             echo "## Benchmark vs Merge Base"
             echo
-            echo "Head \`${HEAD_SHA:0:7}\` against merge base \`${MERGE_BASE:0:7}\` on the same runner. Each side ran uniku's rows of compat.bench.ts four times in alternating order, and the table compares per-row medians. Cold starts are measured on the head build only."
+            echo "Head \`${HEAD_SHA:0:7}\` against merge base \`${MERGE_BASE:0:7}\` on the same runner. Each side ran uniku's rows of compat.bench.ts four times per runtime in alternating order, and the tables compare per-row medians. The runtime comparison and cold starts use the head build only."
             echo
             cat "$RUNNER_TEMP/bench-comparison.md"
             echo
@@ -167,7 +186,7 @@ jobs:
     name: Competitor Benchmarks
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     permissions:
       contents: write
     steps:
@@ -179,8 +198,8 @@ jobs:
       - name: Setup Node.js
         uses: ./.github/actions/setup-node
 
-      - name: Setup Bun
-        uses: ./.github/actions/setup-bun
+      - name: Setup benchmark runtimes
+        uses: ./.github/actions/setup-bench-runtimes
 
       - name: Build
         run: pnpm --filter uniku build
@@ -190,17 +209,28 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bench-runs"
           orders=(uniku-first reference-first uniku-first reference-first)
           for iteration in "${!orders[@]}"; do
-            UNIKU_BENCH_ORDER="${orders[$iteration]}" pnpm bench:compat
-            run_number=$((iteration + 1))
-            cp bench-results.json "$RUNNER_TEMP/bench-runs/$run_number.json"
+            for runtime in node bun; do
+              UNIKU_BENCH_RUNTIME="$runtime" UNIKU_BENCH_ORDER="${orders[$iteration]}" pnpm bench:compat
+              cp bench-results.json "$RUNNER_TEMP/bench-runs/$runtime-$((iteration + 1)).json"
+            done
           done
-          bun scripts/bench-aggregate.ts bench-results.json "$RUNNER_TEMP"/bench-runs/*.json
+          for runtime in node bun; do
+            bun scripts/bench-aggregate.ts "$RUNNER_TEMP/bench-$runtime.json" "$RUNNER_TEMP"/bench-runs/"$runtime"-*.json
+          done
         working-directory: packages/uniku
 
       - name: Publish benchmark summary
         run: |
           set -o pipefail
-          CI=true bun scripts/bench-summary.ts | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "# Node.js $(node --version)"
+            CI=true bun scripts/bench-summary.ts "$RUNNER_TEMP/bench-node.json"
+            echo
+            echo "# Bun v$(bun --version)"
+            CI=true bun scripts/bench-summary.ts "$RUNNER_TEMP/bench-bun.json"
+            echo
+            bun scripts/bench-runtimes.ts "$RUNNER_TEMP/bench-node.json" "$RUNNER_TEMP/bench-bun.json"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
         working-directory: packages/uniku
 
       - name: Update baseline
@@ -210,9 +240,11 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
           git fetch origin gh-benchmarks:gh-benchmarks 2>/dev/null || true
-          git show gh-benchmarks:baseline.json > "$RUNNER_TEMP/benchmark-baseline.json" 2>/dev/null \
-            || rm -f "$RUNNER_TEMP/benchmark-baseline.json"
-          bun packages/uniku/scripts/bench-history.ts "$RUNNER_TEMP/baseline.json" "$RUNNER_TEMP/benchmark-baseline.json" packages/uniku/bench-results.json
+          for runtime in node bun; do
+            git show "gh-benchmarks:baseline-$runtime.json" > "$RUNNER_TEMP/previous-$runtime.json" 2>/dev/null \
+              || rm -f "$RUNNER_TEMP/previous-$runtime.json"
+            bun packages/uniku/scripts/bench-history.ts "$RUNNER_TEMP/baseline-$runtime.json" "$RUNNER_TEMP/previous-$runtime.json" "$RUNNER_TEMP/bench-$runtime.json"
+          done
 
           # Switch to gh-benchmarks branch (create orphan if doesn't exist)
           if git show-ref --verify --quiet refs/heads/gh-benchmarks; then
@@ -222,9 +254,11 @@ jobs:
             git rm -rf . 2>/dev/null || true
           fi
 
-          # Copy the rolling action-level aggregate and commit.
-          cp "$RUNNER_TEMP/baseline.json" baseline.json
-          git add baseline.json
+          # Copy the rolling action-level aggregates and commit. The old single file mixed in
+          # Node.js 25 results.
+          git rm --quiet --ignore-unmatch baseline.json
+          cp "$RUNNER_TEMP/baseline-node.json" "$RUNNER_TEMP/baseline-bun.json" .
+          git add baseline-node.json baseline-bun.json
           git commit -m "Update benchmark baseline from ${{ github.sha }}" --allow-empty
 
           # Force push to gh-benchmarks

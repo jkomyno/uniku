@@ -1,5 +1,9 @@
 import { readFileSync } from 'node:fs'
 
+/** The JavaScript runtimes that the benchmarks compare. */
+export const BENCH_RUNTIMES = ['node', 'bun'] as const
+export type BenchRuntime = (typeof BENCH_RUNTIMES)[number]
+
 export type Benchmark = {
   name: string
   rank: number
@@ -332,6 +336,38 @@ export function isRatioWithinDispersion(ratio: number, dispersion: number): bool
 
   const relative = dispersion / 100
   return ratio >= 1 / (1 + relative) && ratio <= 1 + relative
+}
+
+export type RuntimeComparisonRow = {
+  /** The row without its file and implementation names, such as `Generation > ULID`. */
+  name: string
+  nodeOps: string
+  bunOps: string
+  /** Bun throughput divided by Node.js throughput. */
+  ratio: number
+  /** Relative dispersion of the ratio, in percent. */
+  spread: number
+}
+
+/** Compare uniku's own rows across runtimes, with the rows where Bun leads most first. */
+export function compareRuntimes(results: Record<BenchRuntime, BenchResults>): RuntimeComparisonRow[] {
+  const node = collectBenchmarks(results.node)
+  const bun = collectBenchmarks(results.bun)
+  assertMatchingBenchmarkMatrices([node, bun])
+
+  return [...node]
+    .filter(([key]) => isOwnedBenchmark(key))
+    .map(([key, onNode]) => {
+      const onBun = bun.get(key)!
+      return {
+        name: key.split(' > ').slice(1, -1).join(' > '),
+        nodeOps: formatOps(onNode.hz),
+        bunOps: formatOps(onBun.hz),
+        ratio: onBun.hz / onNode.hz,
+        spread: combineDispersion(benchmarkDispersion(onNode), benchmarkDispersion(onBun)),
+      }
+    })
+    .sort((left, right) => right.ratio - left.ratio)
 }
 
 export type BenchComparison = {

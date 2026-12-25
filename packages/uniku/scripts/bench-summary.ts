@@ -7,7 +7,7 @@
  *
  * Usage:
  *   pnpm bench:summary        # Run after pnpm bench or pnpm bench:compat
- *   bun scripts/bench-summary.ts
+ *   bun scripts/bench-summary.ts [results.json]
  *
  * Output:
  *   - In CI (CI=true): Markdown table for GitHub PR comments
@@ -30,17 +30,17 @@ import {
 } from './bench-results'
 
 const isCI = Bun.env.CI === 'true'
-const BENCH_RESULTS_PATH = resolve(import.meta.dir, '../bench-results.json')
+const BENCH_RESULTS_PATH = process.argv[2] ?? resolve(import.meta.dir, '../bench-results.json')
 
 let results: BenchResults
 try {
   results = loadBenchResults(BENCH_RESULTS_PATH)
 } catch (error) {
   if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-    console.error('Error: bench-results.json not found.')
+    console.error(`Error: ${BENCH_RESULTS_PATH} not found.`)
     console.error("Run 'pnpm bench' first to generate benchmark results.")
   } else {
-    console.error('Error: Failed to parse bench-results.json')
+    console.error(`Error: Failed to parse ${BENCH_RESULTS_PATH}`)
   }
   process.exit(1)
 }

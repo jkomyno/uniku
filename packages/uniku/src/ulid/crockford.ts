@@ -3,9 +3,11 @@
  * Alphabet excludes I, L, O, U to avoid confusion with similar-looking characters.
  */
 
+import { alphabetCodes, encodeBase32 } from '../common/base32'
 import { BufferError, ParseError } from '../errors'
 
 const ENCODING = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+const ENCODING_CODES = alphabetCodes(ENCODING)
 
 // Pre-computed decoding table covering every UTF-16 code unit charCodeAt can
 // return, so lookups never go out of bounds and a single `=== 255` check
@@ -52,63 +54,6 @@ function decodeTimeChars(str: string): number {
     time = time * 32 + value
   }
   return time
-}
-
-/**
- * Encode a 48-bit timestamp to a 10-character Crockford Base32 string.
- * Uses unrolled division for performance.
- */
-export function encodeTime(time: number): string {
-  // Unrolled encoding - each step divides by 32 and extracts 5 bits
-  // Powers of 32: 32^9=0x200000000000, 32^8=0x10000000000, etc.
-  return (
-    ENCODING[Math.floor(time / 0x200000000000) & 0x1f] +
-    ENCODING[Math.floor(time / 0x10000000000) & 0x1f] +
-    ENCODING[Math.floor(time / 0x800000000) & 0x1f] +
-    ENCODING[Math.floor(time / 0x40000000) & 0x1f] +
-    ENCODING[Math.floor(time / 0x2000000) & 0x1f] +
-    ENCODING[Math.floor(time / 0x100000) & 0x1f] +
-    ENCODING[Math.floor(time / 0x8000) & 0x1f] +
-    ENCODING[Math.floor(time / 0x400) & 0x1f] +
-    ENCODING[Math.floor(time / 0x20) & 0x1f] +
-    ENCODING[time & 0x1f]
-  )
-}
-
-/**
- * Encode 10 bytes (80 bits) of random data to a 16-character Crockford Base32 string.
- */
-export function encodeRandom(bytes: Uint8Array): string {
-  // Each character encodes 5 bits. 80 bits = 16 characters.
-  // Single concatenation expression for optimal performance.
-  return (
-    ENCODING[(bytes[0] >> 3) & 0x1f] +
-    ENCODING[((bytes[0] << 2) | (bytes[1] >> 6)) & 0x1f] +
-    ENCODING[(bytes[1] >> 1) & 0x1f] +
-    ENCODING[((bytes[1] << 4) | (bytes[2] >> 4)) & 0x1f] +
-    ENCODING[((bytes[2] << 1) | (bytes[3] >> 7)) & 0x1f] +
-    ENCODING[(bytes[3] >> 2) & 0x1f] +
-    ENCODING[((bytes[3] << 3) | (bytes[4] >> 5)) & 0x1f] +
-    ENCODING[bytes[4] & 0x1f] +
-    ENCODING[(bytes[5] >> 3) & 0x1f] +
-    ENCODING[((bytes[5] << 2) | (bytes[6] >> 6)) & 0x1f] +
-    ENCODING[(bytes[6] >> 1) & 0x1f] +
-    ENCODING[((bytes[6] << 4) | (bytes[7] >> 4)) & 0x1f] +
-    ENCODING[((bytes[7] << 1) | (bytes[8] >> 7)) & 0x1f] +
-    ENCODING[(bytes[8] >> 2) & 0x1f] +
-    ENCODING[((bytes[8] << 3) | (bytes[9] >> 5)) & 0x1f] +
-    ENCODING[bytes[9] & 0x1f]
-  )
-}
-
-/**
- * Decode a 10-character ULID timestamp string to Unix epoch milliseconds.
- */
-export function decodeTime(str: string): number {
-  if (str.length !== TIME_LEN) {
-    throw new ParseError('INVALID_LENGTH', `ULID timestamp must be ${TIME_LEN} characters`, { strategy: 'ulid' })
-  }
-  return decodeTimeChars(str)
 }
 
 /**
@@ -237,15 +182,9 @@ export function bytesToUlid(bytes: Uint8Array): string {
     })
   }
 
-  // Timestamp: bytes 0-5 -> 10 characters
-  let time = 0
-  for (let i = 0; i < 6; i += 1) {
-    time = time * 256 + bytes[i]
-  }
-  const timeStr = encodeTime(time)
+  return bytesToUlidUnchecked(bytes)
+}
 
-  // Random: bytes 6-15 -> 16 characters
-  const randomStr = encodeRandom(bytes.subarray(6, 16))
-
-  return timeStr + randomStr
+export function bytesToUlidUnchecked(bytes: Uint8Array): string {
+  return encodeBase32(bytes, ENCODING_CODES)
 }

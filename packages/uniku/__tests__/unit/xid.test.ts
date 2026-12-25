@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BufferError, InvalidInputError, ParseError } from '@/src/errors'
-import { ksuid } from '@/src/ksuid/ksuid'
-import { ulid } from '@/src/ulid/ulid'
 import { xid } from '@/src/xid/xid'
 import { expectValidTypeGuard } from '../helpers/assertions'
 
@@ -183,11 +181,9 @@ describe('xid', () => {
 
   it('keeps cached identity bytes independent of random-pool refills', async () => {
     const { xid: freshXid } = await importFreshXidModule()
+    const { randomBytes } = await import('@/src/common/random')
     const first = freshXid.toBytes(freshXid()).slice(4, 9)
-    for (let i = 0; i < 64; i += 1) {
-      ulid()
-      ksuid()
-    }
+    randomBytes(4096)
     expect(freshXid.toBytes(freshXid()).slice(4, 9)).toEqual(first)
   })
 })

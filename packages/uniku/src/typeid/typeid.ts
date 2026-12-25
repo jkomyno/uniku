@@ -1,3 +1,5 @@
+import { alphabetCodes, encodeBase32 } from '../common/base32'
+import { HIGHEST_RANDOM, LOWEST_RANDOM, requireMsecs } from '../common/bounds'
 import { isIntegerInRange, isWritableRange } from '../common/validation'
 import { BufferError, InvalidInputError, ParseError } from '../errors'
 import { formatUuidUnchecked, isUuidVersion7, parseUuidFor } from '../uuid/common/uuid'
@@ -28,6 +30,10 @@ export type Typeid = {
   fromUuid(prefix: string, uuid: string): string
   /** Read the UUID v7 timestamp embedded in a TypeID, in milliseconds. Throws for a TypeID that does not wrap a UUID v7. */
   timestamp(id: string): number
+  /** Return the lowest TypeID of a prefix for a millisecond. Pair it with `max()` to select IDs by creation time. */
+  min(prefix: string, msecs: number): string
+  /** Return the highest TypeID of a prefix for a millisecond. */
+  max(prefix: string, msecs: number): string
   /** Read a TypeID's entity prefix. */
   prefix(id: string): string
   /** Read a TypeID's base32 suffix. */
@@ -44,6 +50,10 @@ const TYPEID_UUID_BYTE_LENGTH = 16
 const MAX_MSECS = 0xffffffffffff
 const MAX_COUNTER = 0xffffffff
 const TYPEID_ALPHABET = '0123456789abcdefghjkmnpqrstvwxyz'
+const TYPEID_CODES = alphabetCodes(TYPEID_ALPHABET)
+
+// Reused for string output. Safe because encodeBase32() consumes it synchronously.
+const stringBuffer = new Uint8Array(TYPEID_UUID_BYTE_LENGTH)
 
 const BASE32_DECODE: number[] = Array.from({ length: 128 }, () => -1)
 for (let i = 0; i < TYPEID_ALPHABET.length; i += 1) {
@@ -122,34 +132,7 @@ function encodeBytesToSuffix(bytes: Uint8Array): string {
     })
   }
 
-  return (
-    TYPEID_ALPHABET[(bytes[0] & 0xe0) >> 5] +
-    TYPEID_ALPHABET[bytes[0] & 0x1f] +
-    TYPEID_ALPHABET[(bytes[1] & 0xf8) >> 3] +
-    TYPEID_ALPHABET[((bytes[1] & 0x07) << 2) | ((bytes[2] & 0xc0) >> 6)] +
-    TYPEID_ALPHABET[(bytes[2] & 0x3e) >> 1] +
-    TYPEID_ALPHABET[((bytes[2] & 0x01) << 4) | ((bytes[3] & 0xf0) >> 4)] +
-    TYPEID_ALPHABET[((bytes[3] & 0x0f) << 1) | ((bytes[4] & 0x80) >> 7)] +
-    TYPEID_ALPHABET[(bytes[4] & 0x7c) >> 2] +
-    TYPEID_ALPHABET[((bytes[4] & 0x03) << 3) | ((bytes[5] & 0xe0) >> 5)] +
-    TYPEID_ALPHABET[bytes[5] & 0x1f] +
-    TYPEID_ALPHABET[(bytes[6] & 0xf8) >> 3] +
-    TYPEID_ALPHABET[((bytes[6] & 0x07) << 2) | ((bytes[7] & 0xc0) >> 6)] +
-    TYPEID_ALPHABET[(bytes[7] & 0x3e) >> 1] +
-    TYPEID_ALPHABET[((bytes[7] & 0x01) << 4) | ((bytes[8] & 0xf0) >> 4)] +
-    TYPEID_ALPHABET[((bytes[8] & 0x0f) << 1) | ((bytes[9] & 0x80) >> 7)] +
-    TYPEID_ALPHABET[(bytes[9] & 0x7c) >> 2] +
-    TYPEID_ALPHABET[((bytes[9] & 0x03) << 3) | ((bytes[10] & 0xe0) >> 5)] +
-    TYPEID_ALPHABET[bytes[10] & 0x1f] +
-    TYPEID_ALPHABET[(bytes[11] & 0xf8) >> 3] +
-    TYPEID_ALPHABET[((bytes[11] & 0x07) << 2) | ((bytes[12] & 0xc0) >> 6)] +
-    TYPEID_ALPHABET[(bytes[12] & 0x3e) >> 1] +
-    TYPEID_ALPHABET[((bytes[12] & 0x01) << 4) | ((bytes[13] & 0xf0) >> 4)] +
-    TYPEID_ALPHABET[((bytes[13] & 0x0f) << 1) | ((bytes[14] & 0x80) >> 7)] +
-    TYPEID_ALPHABET[(bytes[14] & 0x7c) >> 2] +
-    TYPEID_ALPHABET[((bytes[14] & 0x03) << 3) | ((bytes[15] & 0xe0) >> 5)] +
-    TYPEID_ALPHABET[bytes[15] & 0x1f]
-  )
+  return encodeBase32(bytes, TYPEID_CODES)
 }
 
 function decodeSuffixToBytes(suffix: string): Uint8Array {
@@ -282,8 +265,7 @@ function typeidFn<TBuf extends Uint8Array = Uint8Array>(
     return uuidv7(options, buf, offset)
   }
 
-  const bytes = uuidv7(options, new Uint8Array(TYPEID_UUID_BYTE_LENGTH))
-  return formatTypeid(prefix, bytes)
+  return formatTypeid(prefix, uuidv7(options, stringBuffer))
 }
 
 function typeidToBytes(id: string): Uint8Array {
@@ -304,6 +286,14 @@ function typeidFromUuid(prefix: string, uuid: string): string {
 
 function timestamp(id: string): number {
   return timestampFromUuidV7Bytes(parseTypeid(id).bytes)
+}
+
+function min(prefix: string, msecs: number): string {
+  return typeidFn(prefix, { msecs: requireMsecs(msecs), counter: 0, random: LOWEST_RANDOM })
+}
+
+function max(prefix: string, msecs: number): string {
+  return typeidFn(prefix, { msecs: requireMsecs(msecs), counter: MAX_COUNTER, random: HIGHEST_RANDOM })
 }
 
 function prefix(id: string): string {
@@ -355,6 +345,8 @@ export const typeid: Typeid = Object.assign(typeidFn, {
   toUuid: typeidToUuid,
   fromUuid: typeidFromUuid,
   timestamp,
+  min,
+  max,
   prefix,
   suffix,
   isValid,

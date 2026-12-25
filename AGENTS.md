@@ -1,6 +1,6 @@
 # AGENTS.md
 
-A TypeScript library providing multiple unique ID generation strategies (UUID v4/v5/v7, ULID, CUID2, Nanoid, KSUID) that works across all JavaScript runtimes.
+A TypeScript library providing multiple unique ID generation strategies (UUID v4/v5/v7/v8, ULID, TypeID, CUID2, Nanoid, Sqids, KSUID, ObjectID, XID, TSID) that works across all JavaScript runtimes.
 
 ## Commands
 
@@ -14,7 +14,7 @@ pnpm typecheck      # TypeScript type checking
 pnpm lint:fix       # Fix lint issues
 pnpm examples:check # Typecheck and run the docs integration examples
 pnpm bench:summary  # Run benchmarks to compare uniku to other npm packages, displays summary table
-pnpm --filter uniku bench:cold-start # Report fresh-Node-process cold-start timing for every generator
+pnpm --filter uniku bench:cold-start # Report fresh-process cold-start timing for every generator
 pnpm bundle:summary # Run bundle size analysis, displays summary table
 pnpm changeset      # Create changeset for versioning
 ```
@@ -47,8 +47,9 @@ Current child guidance:
 
 ## Key Concepts
 
-- **Time-ordered IDs** (uuidv7, ulid, ksuid): Maintain module-level state for monotonic sequencing
-- **Random byte pooling**: Pre-allocated buffers for performance
+- **Monotonic IDs** (uuidv7, ulid, typeid, tsid): Module-level state keeps IDs increasing when the clock stalls or moves back. objectid and xid keep a wrapping counter instead, and ksuid keeps no state. `__tests__/unit/monotonic-state.test.ts` replays each state machine against a reference model
+- **Random byte pooling**: Every generator draws from one 4 KB pool in `src/common/random.ts`. Read `pool` at the offset `reserveRandom()` returns, and use it before anything else can refill the pool
+- **String building**: Build an ID with one `String.fromCharCode` call. V8 defers `+=` concatenation and pays for it when the ID is first read, and a slice of a larger string keeps that string in memory
 - **Tree-shakeable**: Each generator is a separate entry point
 - **Effect CLI**: `packages/cli` uses Effect 4.1 (`effect@4.1.x`, every Effect package pinned to the same exact version — no `^` ranges). Each command lives in `src/commands/<name>/` as a `<name>.cmd.ts` definition plus a `<name>.handler.ts`; a group's subcommands live in `<group>/<sub>/<group>.<sub>.*.ts`. Read `.agents/skills/effect-v4` before any Effect work in the CLI; verify APIs against `repos/effect` (checked out at the matching `effect@` tag) and the installed pin. Never use Effect v3 packages (`@effect/cli`, `@effect/platform`) — they have no v4 equivalents.
 
@@ -68,8 +69,9 @@ Repo-local skills live under `.agents/skills`:
 - Integration tests cross-validate with npm reference packages
 - E2E tests run in Cloudflare Workers environment
 - Vitest 5 is the default (`catalog:`). Only the Cloudflare e2e workspace uses the `vitest4` catalog in `pnpm-workspace.yaml`, because `@cloudflare/vitest-pool-workers` requires Vitest 4
-- The competitor benchmark job (push to `main`, weekly schedule, manual dispatch) runs each implementation in a fresh process, alternates balanced launch orders across four repetitions, aggregates per-row medians into the job summary, and updates the rolling `gh-benchmarks` baseline only from `main`.
-- The pull request benchmark job is a same-runner A/B: `scripts/bench-ab.ts` runs only uniku's compat rows in the PR head and a merge-base worktree, alternating order over four repetitions per side, and `bench-compare.ts` compares the medians. The PR comment also diffs `bundle-summary.ts` sizes against the merge base and reports head cold starts. Regressions warn and never fail the PR.
+- Both benchmark jobs measure every row on the Node.js LTS and Bun versions pinned as `bench_node` and `bench_bun` in `mise.toml`, on one runner, and `bench-runtimes.ts` prints the Bun versus Node.js table. `UNIKU_BENCH_RUNTIME=bun` selects Bun for a local `bench:compat`.
+- The competitor benchmark job (push to `main`, weekly schedule, manual dispatch) runs each implementation in a fresh process, alternates balanced launch orders across four repetitions, aggregates per-row medians into the job summary, and updates the rolling `baseline-node.json` and `baseline-bun.json` on `gh-benchmarks` only from `main`.
+- The pull request benchmark job is a same-runner A/B: `scripts/bench-ab.ts` runs only uniku's compat rows in the PR head and a merge-base worktree, alternating order over four repetitions per side and runtime, and `bench-compare.ts` compares the medians. The job copies the head's `harness.ts` into the merge base, so both sides measure the same way. The PR comment also diffs `bundle-summary.ts` sizes against the merge base and reports head cold starts. Regressions warn and never fail the PR.
 - Benchmarks use the Vitest 5 `bench` fixture in the `benchmarks (bench)` project. They import the built package (`uniku/*`) through plain Node imports, so run `pnpm build` first, and they time calls in calibrated batches through `__tests__/bench/harness.ts`
 
 ## Package Guidelines

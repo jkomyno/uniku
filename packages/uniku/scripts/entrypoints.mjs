@@ -13,6 +13,7 @@
 
 /** @type {ReadonlyArray<{ subpath: string, src: string, hasExternal?: boolean }>} */
 const ENTRIES = [
+  { subpath: './uuid', src: 'src/uuid/uuid.ts' },
   { subpath: './uuid/v4', src: 'src/uuid/v4.ts' },
   { subpath: './uuid/v5', src: 'src/uuid/v5.ts' },
   { subpath: './uuid/v7', src: 'src/uuid/v7.ts' },

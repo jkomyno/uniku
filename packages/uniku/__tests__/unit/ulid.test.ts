@@ -337,6 +337,15 @@ describe('ulid', () => {
       expect(freshUlid.isValid(second)).toBe(true)
     })
 
+    it('rejects a clock past 48 bits and recovers with it', async () => {
+      const { ulid: freshUlid } = await importFreshUlidModule()
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(2 ** 48)
+      expect(() => freshUlid()).toThrow(expect.objectContaining({ code: 'TIMESTAMP_OUT_OF_RANGE' }))
+
+      clock.mockReturnValue(1_702_387_456_789)
+      expect(freshUlid.timestamp(freshUlid())).toBe(1_702_387_456_789)
+    })
+
     it('fails closed instead of wrapping the timestamp past 48 bits', async () => {
       mockRandomFillWith(0xff)
       const { ulid: freshUlid } = await importFreshUlidModule()

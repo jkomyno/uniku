@@ -7,6 +7,7 @@ import {
   collectBenchmarks,
   combineDispersion,
   compareBenchResults,
+  compareRuntimes,
   isOwnedBenchmark,
   isRatioWithinDispersion,
   mergeBenchmarkHistory,
@@ -201,6 +202,36 @@ describe('benchmark results helpers', () => {
     })
 
     expect(result.rows[0]).toMatchObject({ combinedRme: 0.31, status: 'neutral' })
+  })
+})
+
+describe('runtime comparison', () => {
+  it('compares only uniku rows and puts the rows where Bun leads most first', () => {
+    const results = (ulid: number, xid: number): BenchResults => ({
+      files: [
+        {
+          filepath: '/repo/packages/uniku/__tests__/bench/compat.bench.ts',
+          groups: [
+            {
+              fullName: '__tests__/bench/compat.bench.ts > Generation > ULID',
+              benchmarks: [bench('uniku', ulid, 1), bench('npm', 1, 1)],
+            },
+            { fullName: '__tests__/bench/compat.bench.ts > Generation > XID', benchmarks: [bench('uniku', xid, 1)] },
+          ],
+        },
+      ],
+    })
+
+    expect(compareRuntimes({ node: results(2_000, 1_000), bun: results(1_000, 3_000) })).toEqual([
+      { name: 'Generation > XID', nodeOps: '1K', bunOps: '3K', ratio: 3, spread: 0 },
+      { name: 'Generation > ULID', nodeOps: '2K', bunOps: '1K', ratio: 0.5, spread: 0 },
+    ])
+  })
+
+  it('rejects runs that measured different rows', () => {
+    expect(() =>
+      compareRuntimes({ node: withCompatBench('uniku', 1, 1), bun: withCompatBench('other', 1, 1) }),
+    ).toThrow('Benchmark matrix mismatch')
   })
 })
 

@@ -42,6 +42,8 @@ type ApiMember = {
 }
 
 type GeneratorApi = {
+  /** Whether the first member is the generator call itself. */
+  callable: boolean
   description?: string
   members: ApiMember[]
   sourcePath: string
@@ -52,6 +54,27 @@ const repositoryRoot = resolve(docsRoot, '../..')
 const outputPath = resolve(docsRoot, 'src/generated/api-reference.ts')
 
 const generators: GeneratorDefinition[] = [
+  {
+    examples: {
+      isValid: { input: "uuid.isValid('6ba7b810-9dad-11d1-80b4-00c04fd430c8')", output: 'true' },
+      version: { input: "uuid.version('6ba7b810-9dad-11d1-80b4-00c04fd430c8')", output: '1' },
+      toBytes: {
+        input: "uuid.toBytes('6ba7b810-9dad-11d1-80b4-00c04fd430c8')",
+        output: 'Uint8Array [107, 167, 184, 16, 157, 173, 17, 209, 128, 180, 0, 192, 79, 212, 48, 200]',
+      },
+      fromBytes: {
+        input:
+          'uuid.fromBytes(Uint8Array.from([107, 167, 184, 16, 157, 173, 17, 209, 128, 180, 0, 192, 79, 212, 48, 200]))',
+        output: "'6ba7b810-9dad-11d1-80b4-00c04fd430c8'",
+      },
+      NIL: { input: 'uuid.NIL', output: "'00000000-0000-0000-0000-000000000000'" },
+      MAX: { input: 'uuid.MAX', output: "'ffffffff-ffff-ffff-ffff-ffffffffffff'" },
+    },
+    id: 'uuid',
+    exportName: 'uuid',
+    sourcePath: 'packages/uniku/src/uuid/uuid.ts',
+    typeName: 'Uuid',
+  },
   {
     examples: {
       uuidv4: {
@@ -124,6 +147,8 @@ const generators: GeneratorDefinition[] = [
         output: "'019f5732-0342-75f9-9efd-fc3c1f8da7fd'",
       },
       timestamp: { input: "uuidv7.timestamp('019f5732-0342-75f9-9efd-fc3c1f8da7fd')", output: '1783874323266' },
+      min: { input: 'uuidv7.min(1783874323266)', output: "'019f5732-0342-7000-8000-000000000000'" },
+      max: { input: 'uuidv7.max(1783874323266)', output: "'019f5732-0342-7fff-bfff-ffffffffffff'" },
       isValid: { input: "uuidv7.isValid('019f5732-0342-75f9-9efd-fc3c1f8da7fd')", output: 'true' },
       NIL: { input: 'uuidv7.NIL', output: "'00000000-0000-0000-0000-000000000000'" },
       MAX: { input: 'uuidv7.MAX', output: "'ffffffff-ffff-ffff-ffff-ffffffffffff'" },
@@ -172,6 +197,8 @@ const generators: GeneratorDefinition[] = [
         output: "'01KXBK40T3EQW5BGTMQRX89PTA'",
       },
       timestamp: { input: "ulid.timestamp('01KXBK40T3EQW5BGTMQRX89PTA')", output: '1783874323267' },
+      min: { input: 'ulid.min(1783874323267)', output: "'01KXBK40T30000000000000000'" },
+      max: { input: 'ulid.max(1783874323267)', output: "'01KXBK40T3ZZZZZZZZZZZZZZZZ'" },
       isValid: { input: "ulid.isValid('01KXBK40T3EQW5BGTMQRX89PTA')", output: 'true' },
       NIL: { input: 'ulid.NIL', output: "'00000000000000000000000000'" },
       MAX: { input: 'ulid.MAX', output: "'7ZZZZZZZZZZZZZZZZZZZZZZZZZ'" },
@@ -205,6 +232,8 @@ const generators: GeneratorDefinition[] = [
         output: "'user_01kxbk40t3egn9xec2thzpa2w7'",
       },
       timestamp: { input: "typeid.timestamp('user_01kxbk40t3egn9xec2thzpa2w7')", output: '1783874323267' },
+      min: { input: "typeid.min('user', 1783874323267)", output: "'user_01kxbk40t3e008000000000000'" },
+      max: { input: "typeid.max('user', 1783874323267)", output: "'user_01kxbk40t3fzzvzzzzzzzzzzzz'" },
       prefix: { input: "typeid.prefix('user_01kxbk40t3egn9xec2thzpa2w7')", output: "'user'" },
       suffix: { input: "typeid.suffix('user_01kxbk40t3egn9xec2thzpa2w7')", output: "'01kxbk40t3egn9xec2thzpa2w7'" },
       isValid: { input: "typeid.isValid('user_01kxbk40t3egn9xec2thzpa2w7')", output: 'true' },
@@ -235,6 +264,7 @@ const generators: GeneratorDefinition[] = [
         output: "'tCDaBJOIwLpjLMxN_DYdU'",
       },
       isValid: { input: "nanoid.isValid('tCDaBJOIwLpjLMxN_DYdU')", output: 'true' },
+      create: { input: "nanoid.create({ alphabet: '0123456789abcdef', length: 12 })()", output: "'4f90d13a42bc'" },
     },
     id: 'nanoid',
     exportName: 'nanoid',
@@ -269,6 +299,8 @@ const generators: GeneratorDefinition[] = [
         output: "'3GPXkrDipgmtLBpkbfrWSPz8a4F'",
       },
       timestamp: { input: "ksuid.timestamp('3GPXkrDipgmtLBpkbfrWSPz8a4F')", output: '1783874323000' },
+      min: { input: 'ksuid.min(1783874323000)', output: "'3GPXknYpt2F3ot0EIpwNhtd3Xqi'" },
+      max: { input: 'ksuid.max(1783874323000)', output: "'3GPXkvLtvFVPuMg02zjWUmkJFSp'" },
       isValid: { input: "ksuid.isValid('3GPXkrDipgmtLBpkbfrWSPz8a4F')", output: 'true' },
       NIL: { input: 'ksuid.NIL', output: "'000000000000000000000000000'" },
       MAX: { input: 'ksuid.MAX', output: "'aWgEPTl1tmebfsQzFP4bxwgy80V'" },
@@ -293,6 +325,8 @@ const generators: GeneratorDefinition[] = [
         output: "'6a53c3139f0aac9835059f6f'",
       },
       timestamp: { input: "objectid.timestamp('6a53c3139f0aac9835059f6f')", output: '1783874323000' },
+      min: { input: 'objectid.min(1783874323000)', output: "'6a53c3130000000000000000'" },
+      max: { input: 'objectid.max(1783874323000)', output: "'6a53c313ffffffffffffffff'" },
       isValid: { input: "objectid.isValid('6a53c3139f0aac9835059f6f')", output: 'true' },
       NIL: { input: 'objectid.NIL', output: "'000000000000000000000000'" },
       MAX: { input: 'objectid.MAX', output: "'ffffffffffffffffffffffff'" },
@@ -319,6 +353,12 @@ const generators: GeneratorDefinition[] = [
       toString: { input: 'tsid.toString(864184007999370855n)', output: "'0QZHJRV8P0DK7'" },
       fromString: { input: "tsid.fromString('0QZHJRV8P0DK7')", output: '864184007999370855n' },
       timestamp: { input: 'tsid.timestamp(864184007999370855n)', output: '1783874323269' },
+      min: { input: 'tsid.min(1783874323269)', output: '864184007997259776n' },
+      max: { input: 'tsid.max(1783874323269)', output: '864184008001454079n' },
+      create: {
+        input: 'tsid.create({ node: 7 })({ msecs: 1783874323269, counter: 0 })',
+        output: '864184007997288448n',
+      },
       isValid: { input: 'tsid.isValid(864184007999370855n)', output: 'true' },
       NIL: { input: 'tsid.NIL', output: '0n' },
       MAX: { input: 'tsid.MAX', output: '18446744073709551615n' },
@@ -343,6 +383,8 @@ const generators: GeneratorDefinition[] = [
         output: "'9m4e2mr0ui3e8a215n4g'",
       },
       timestamp: { input: "xid.timestamp('9m4e2mr0ui3e8a215n4g')", output: '1300816219000' },
+      min: { input: 'xid.min(1300816219000)', output: "'9m4e2mo0000000000000'" },
+      max: { input: 'xid.max(1300816219000)', output: "'9m4e2mvvvvvvvvvvvvvg'" },
       isValid: { input: "xid.isValid('9m4e2mr0ui3e8a215n4g')", output: 'true' },
       NIL: { input: 'xid.NIL', output: "'00000000000000000000'" },
       MAX: { input: 'xid.MAX', output: "'vvvvvvvvvvvvvvvvvvvg'" },
@@ -412,22 +454,24 @@ function findTypeAliasByName(sourceFile: ts.SourceFile, typeName: string): ts.Ty
 }
 
 /**
- * Resolves an options type name to its underlying type literal, following
- * simple `type X = Y` alias chains across source files already loaded into
- * the program (for example `TypeidOptions = UuidV7Options`).
+ * Resolves an options type name to the members of its type literal or
+ * intersection, following simple `type X = Y` alias chains across source files
+ * already loaded into the program (for example `TypeidOptions = UuidV7Options`).
  */
-function resolveOptionsTypeLiteral(
+function resolveOptionsMembers(
   program: ts.Program,
   sourceFile: ts.SourceFile,
   typeName: string,
-): { literal: ts.TypeLiteralNode; sourceFile: ts.SourceFile } | undefined {
+): { members: readonly ts.TypeElement[]; sourceFile: ts.SourceFile } | undefined {
   let currentFile = sourceFile
   let currentName = typeName
 
   for (let depth = 0; depth < 5; depth += 1) {
     const alias = findTypeAliasByName(currentFile, currentName)
     if (!alias) return undefined
-    if (ts.isTypeLiteralNode(alias.type)) return { literal: alias.type, sourceFile: currentFile }
+    if (ts.isTypeLiteralNode(alias.type) || ts.isIntersectionTypeNode(alias.type)) {
+      return { members: typeMembers(alias.type, currentFile), sourceFile: currentFile }
+    }
     if (!ts.isTypeReferenceNode(alias.type)) return undefined
 
     const nextName = alias.type.typeName.getText(currentFile)
@@ -443,10 +487,10 @@ function resolveOptionsTypeLiteral(
   return undefined
 }
 
-function optionFieldsFor(literal: ts.TypeLiteralNode, sourceFile: ts.SourceFile): ApiOptionField[] {
+function optionFieldsFor(members: readonly ts.TypeElement[], sourceFile: ts.SourceFile): ApiOptionField[] {
   const fields: ApiOptionField[] = []
 
-  for (const member of literal.members) {
+  for (const member of members) {
     if (!ts.isPropertySignature(member) || !member.name) continue
     fields.push({
       description: jsDocText(member),
@@ -460,11 +504,11 @@ function optionFieldsFor(literal: ts.TypeLiteralNode, sourceFile: ts.SourceFile)
 }
 
 function optionsFor(program: ts.Program, sourceFile: ts.SourceFile, optionsTypeName: string): ApiOptions | undefined {
-  const resolved = resolveOptionsTypeLiteral(program, sourceFile, optionsTypeName)
+  const resolved = resolveOptionsMembers(program, sourceFile, optionsTypeName)
   if (!resolved) return undefined
 
   return {
-    fields: optionFieldsFor(resolved.literal, resolved.sourceFile),
+    fields: optionFieldsFor(resolved.members, resolved.sourceFile),
     typeName: optionsTypeName,
   }
 }
@@ -536,6 +580,7 @@ function generate() {
 
     const typeAlias = findTypeAlias(sourceFile, generator.typeName)
     apis[generator.id] = {
+      callable: typeMembers(typeAlias.type, sourceFile).some(ts.isCallSignatureDeclaration),
       description: findExportDescription(sourceFile, generator.sourceExportName ?? generator.exportName),
       members: membersFor(program, typeAlias, generator.exportName, generator.examples, sourceFile),
       sourcePath: relative(repositoryRoot, absoluteSourcePath).replaceAll('\\', '/'),
@@ -578,6 +623,8 @@ export type ApiMember = {
 }
 
 export type GeneratorApi = {
+  /** Whether the first member is the generator call itself. */
+  callable: boolean
   description?: string
   members: readonly ApiMember[]
   sourcePath: string

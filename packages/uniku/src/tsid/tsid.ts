@@ -24,19 +24,13 @@ import { decodeTsidString, encodeTsidString } from './crockford64'
 const TSID_EPOCH = 1577836800000 // 2020-01-01T00:00:00.000Z
 const TSID_BYTES = 8
 const RANDOM_BITS = 22 // combined node + counter bits
+const TIMESTAMP_SHIFT = BigInt(RANDOM_BITS)
 const DEFAULT_NODE_BITS = 10
-const DEFAULT_COUNTER_BITS = RANDOM_BITS - DEFAULT_NODE_BITS
-const DEFAULT_NODE_MASK = (1 << DEFAULT_NODE_BITS) - 1
-const DEFAULT_COUNTER_MASK = (1 << DEFAULT_COUNTER_BITS) - 1
 const MAX_NODE_BITS = 20
-const MAX_TIMESTAMP_DIFF = (1n << 42n) - 1n
+const MAX_ELAPSED = 2 ** 42 - 1
 
-export type TsidOptions = {
-  /**
-   * Timestamp in milliseconds since Unix epoch.
-   * Defaults to Date.now().
-   */
-  msecs?: number
+/** Settings that shape every ID of one deployment, so all writers of a column should agree on them. */
+export type TsidCreateOptions = {
   /**
    * Custom epoch in milliseconds since Unix epoch.
    * Defaults to 1577836800000 (2020-01-01T00:00:00.000Z).
@@ -54,6 +48,15 @@ export type TsidOptions = {
    * Defaults to 10.
    */
   nodeBits?: number
+}
+
+/** Values for one ID. Setting either one bypasses the shared sequence. */
+export type TsidCallOptions = {
+  /**
+   * Timestamp in milliseconds since Unix epoch.
+   * Defaults to Date.now().
+   */
+  msecs?: number
   /**
    * Per-millisecond counter (0 to 2^(22 - nodeBits) - 1).
    * Defaults to a fresh random value on a new millisecond, or the previous
@@ -61,6 +64,22 @@ export type TsidOptions = {
    * bypasses sequencing and draws a fresh counter when this is omitted.
    */
   counter?: number
+}
+
+export type TsidOptions = TsidCreateOptions & TsidCallOptions
+
+/** A TSID generator bound to one epoch and node layout. */
+export type CustomTsid = {
+  /** Generate a TSID with explicit options or write its 8 canonical bytes into a caller-owned buffer. */
+  <TBuf extends Uint8Array = Uint8Array>(options: TsidCallOptions | undefined, buf: TBuf, offset?: number): TBuf
+  /** Generate a time-sorted TSID bigint. */
+  (options?: TsidCallOptions, buf?: undefined, offset?: number): bigint
+  /** Read a TSID timestamp in milliseconds, using this generator's epoch. */
+  timestamp(id: bigint): number
+  /** Return the lowest TSID for a millisecond, using this generator's epoch. */
+  min(msecs: number): bigint
+  /** Return the highest TSID for a millisecond, using this generator's epoch. */
+  max(msecs: number): bigint
 }
 
 export type Tsid = {
@@ -80,6 +99,15 @@ export type Tsid = {
   fromString(str: string): bigint
   /** Read a TSID timestamp in milliseconds, using the supplied or default epoch. */
   timestamp(id: bigint, epoch?: number): number
+  /** Return the lowest TSID for a millisecond. Pair it with `max()` to select IDs by creation time. */
+  min(msecs: number, epoch?: number): bigint
+  /** Return the highest TSID for a millisecond. */
+  max(msecs: number, epoch?: number): bigint
+  /**
+   * Validate an epoch and node layout once and return a generator bound to them.
+   * Every generator in a process shares one clock and counter, so two with the same layout never repeat an ID.
+   */
+  create(options?: TsidCreateOptions): CustomTsid
   /** Return whether a value is a valid 64-bit TSID bigint. */
   isValid(id: unknown): id is bigint
   /** The nil TSID (all zeros) */
@@ -115,7 +143,36 @@ function persistentNode(mask: number): number {
   return state.node & mask
 }
 
-function advanceSequence(now: number, counterMask: number, epoch: number): bigint {
+function assertValidEpoch(epoch: number): void {
+  if (!Number.isInteger(epoch)) {
+    throw new InvalidInputError('EPOCH_INVALID', 'epoch must be a finite integer', { strategy: 'tsid' })
+  }
+}
+
+/** The time since the epoch, checked against the 42 bits that hold it. */
+function elapsedSince(epoch: number, msecs: number): number {
+  if (!Number.isInteger(msecs)) {
+    throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', 'msecs must be a finite integer', { strategy: 'tsid' })
+  }
+  // Exact for every accepted value: a difference this small between two integers never rounds.
+  const elapsed = msecs - epoch
+  if (elapsed < 0 || elapsed > MAX_ELAPSED) {
+    throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', `msecs - epoch must be between 0 and ${MAX_ELAPSED}`, {
+      strategy: 'tsid',
+    })
+  }
+  return elapsed
+}
+
+/** Advance the shared sequence and return its time since the epoch. The new counter is `state.counter`. */
+function advanceSequence(epoch: number, counterMask: number): number {
+  /**
+   * Note: by default, Cloudflare Workers "freezes" time during request handling
+   * to prevent side-channel attacks, so Date.now() returns the same value for
+   * the entire duration of a request. Monotonic ordering within such a request
+   * relies entirely on the counter (and its clock-drift-ahead overflow below).
+   */
+  const now = Date.now()
   let msecs = state.msecs
   let counter = state.counter
   if (now > msecs) {
@@ -129,19 +186,15 @@ function advanceSequence(now: number, counterMask: number, epoch: number): bigin
     }
   }
 
-  const diff = BigInt(msecs) - BigInt(epoch)
-  if (diff < 0n || diff > MAX_TIMESTAMP_DIFF) {
-    throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', 'TSID sequence exceeds its 42-bit timestamp range', {
-      strategy: 'tsid',
-    })
-  }
+  const elapsed = elapsedSince(epoch, msecs)
   state.msecs = msecs
   state.counter = counter
-  return diff
+  return elapsed
 }
 
-function pack(msecsDiff: bigint, node: number, counterBits: number, counter: number): bigint {
-  return (msecsDiff << BigInt(RANDOM_BITS)) | (BigInt(node) << BigInt(counterBits)) | BigInt(counter)
+function pack(elapsed: number, node: number, counterBits: number, counter: number): bigint {
+  // Node and counter share 22 bits, so they combine as integers before the slower BigInt step.
+  return (BigInt(elapsed) << TIMESTAMP_SHIFT) | BigInt((node << counterBits) | counter)
 }
 
 function writeTsidBytesUnchecked(value: bigint, buf: Uint8Array, offset: number): void {
@@ -150,62 +203,71 @@ function writeTsidBytesUnchecked(value: bigint, buf: Uint8Array, offset: number)
   }
 }
 
-type ResolvedTsidOptions = {
-  msecsDiff: bigint
-  node: number
+/** Validated create options, with the bit masks they imply. */
+type TsidLayout = {
+  epoch: number
+  node: number | undefined
+  nodeMask: number
   counterBits: number
-  counter: number
+  counterMask: number
 }
 
-function resolveTsidOptions(options: TsidOptions): ResolvedTsidOptions {
-  const nodeBits = options.nodeBits ?? DEFAULT_NODE_BITS
+function resolveLayout({ epoch = TSID_EPOCH, node, nodeBits = DEFAULT_NODE_BITS }: TsidCreateOptions): TsidLayout {
   if (!isIntegerInRange(nodeBits, 0, MAX_NODE_BITS)) {
     throw new InvalidInputError('NODE_BITS_OUT_OF_RANGE', `nodeBits must be between 0 and ${MAX_NODE_BITS}`, {
       strategy: 'tsid',
     })
   }
-
-  const counterBits = RANDOM_BITS - nodeBits
   const nodeMask = (1 << nodeBits) - 1
-  const counterMask = (1 << counterBits) - 1
-  const optNode = options.node
-  if (optNode !== undefined && !isIntegerInRange(optNode, 0, nodeMask)) {
+  if (node !== undefined && !isIntegerInRange(node, 0, nodeMask)) {
     throw new InvalidInputError('NODE_OUT_OF_RANGE', `node must be between 0 and ${nodeMask}`, { strategy: 'tsid' })
   }
+  assertValidEpoch(epoch)
 
-  const optCounter = options.counter
-  if (optCounter !== undefined && !isIntegerInRange(optCounter, 0, counterMask)) {
+  const counterBits = RANDOM_BITS - nodeBits
+  return { epoch, node, nodeMask, counterBits, counterMask: (1 << counterBits) - 1 }
+}
+
+const DEFAULT_LAYOUT = resolveLayout({})
+
+function generate(layout: TsidLayout, options: TsidCallOptions | undefined): bigint {
+  const { epoch, nodeMask, counterBits, counterMask } = layout
+  const msecs = options?.msecs
+  const counter = options?.counter
+
+  if (msecs === undefined && counter === undefined) {
+    const node = layout.node ?? persistentNode(nodeMask)
+    const elapsed = advanceSequence(epoch, counterMask)
+    return pack(elapsed, node, counterBits, state.counter)
+  }
+
+  if (counter !== undefined && !isIntegerInRange(counter, 0, counterMask)) {
     throw new InvalidInputError('COUNTER_OUT_OF_RANGE', `counter must be between 0 and ${counterMask}`, {
       strategy: 'tsid',
     })
   }
-
-  const epoch = options.epoch ?? TSID_EPOCH
-  if (!Number.isInteger(epoch)) {
-    throw new InvalidInputError('EPOCH_INVALID', 'epoch must be a finite integer', { strategy: 'tsid' })
-  }
-  const msecs = options.msecs ?? Date.now()
-  if (!Number.isInteger(msecs)) {
-    throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', 'msecs must be a finite integer', { strategy: 'tsid' })
-  }
-  let msecsDiff = BigInt(msecs) - BigInt(epoch)
-  if (msecsDiff < 0n || msecsDiff > MAX_TIMESTAMP_DIFF) {
-    throw new InvalidInputError('TIMESTAMP_OUT_OF_RANGE', `msecs - epoch must be between 0 and ${MAX_TIMESTAMP_DIFF}`, {
-      strategy: 'tsid',
-    })
-  }
-
-  const stateful = options.msecs === undefined && optCounter === undefined
-  if (stateful) {
-    msecsDiff = advanceSequence(msecs, counterMask, epoch)
-  }
-
-  return {
-    msecsDiff,
-    node: optNode ?? (stateful ? persistentNode(nodeMask) : randomUint32() & nodeMask),
+  return pack(
+    elapsedSince(epoch, msecs ?? Date.now()),
+    layout.node ?? randomUint32() & nodeMask,
     counterBits,
-    counter: stateful ? state.counter : (optCounter ?? randomUint32() & counterMask),
+    counter ?? randomUint32() & counterMask,
+  )
+}
+
+/** Return the ID, or write it into the caller's buffer. */
+function output<TBuf extends Uint8Array>(id: bigint, buf: TBuf | undefined, offset: number): bigint | TBuf {
+  if (!buf) {
+    return id
   }
+  if (!isWritableRange(buf, offset, TSID_BYTES)) {
+    throw new BufferError(
+      'BUFFER_OUT_OF_BOUNDS',
+      `TSID byte range ${offset}:${offset + TSID_BYTES - 1} is out of buffer bounds`,
+      { strategy: 'tsid' },
+    )
+  }
+  writeTsidBytesUnchecked(id, buf, offset)
+  return buf
 }
 
 /*
@@ -221,46 +283,31 @@ function tsidFn<TBuf extends Uint8Array = Uint8Array>(
   offset?: number,
 ): TBuf
 function tsidFn<TBuf extends Uint8Array = Uint8Array>(options?: TsidOptions, buf?: TBuf, offset = 0): bigint | TBuf {
-  let msecsDiff: bigint
-  let node: number
-  let counterBits: number
-  let counter: number
+  return output(generate(options ? resolveLayout(options) : DEFAULT_LAYOUT, options), buf, offset)
+}
 
-  if (options) {
-    const resolved = resolveTsidOptions(options)
-    msecsDiff = resolved.msecsDiff
-    node = resolved.node
-    counterBits = resolved.counterBits
-    counter = resolved.counter
-  } else {
-    node = persistentNode(DEFAULT_NODE_MASK)
-    counterBits = DEFAULT_COUNTER_BITS
+function create(options: TsidCreateOptions = {}): CustomTsid {
+  const layout = resolveLayout(options)
 
-    /**
-     * Note: by default, Cloudflare Workers "freezes" time during request handling
-     * to prevent side-channel attacks, so Date.now() returns the same value for
-     * the entire duration of a request. Monotonic ordering within such a request
-     * relies entirely on the counter (and its clock-drift-ahead overflow below).
-     */
-    msecsDiff = advanceSequence(Date.now(), DEFAULT_COUNTER_MASK, TSID_EPOCH)
-    counter = state.counter
+  function customTsid(callOptions?: TsidCallOptions, buf?: undefined, offset?: number): bigint
+  function customTsid<TBuf extends Uint8Array = Uint8Array>(
+    callOptions: TsidCallOptions | undefined,
+    buf: TBuf,
+    offset?: number,
+  ): TBuf
+  function customTsid<TBuf extends Uint8Array = Uint8Array>(
+    callOptions?: TsidCallOptions,
+    buf?: TBuf,
+    offset = 0,
+  ): bigint | TBuf {
+    return output(generate(layout, callOptions), buf, offset)
   }
 
-  const packed = pack(msecsDiff, node, counterBits, counter)
-
-  if (buf) {
-    if (!isWritableRange(buf, offset, TSID_BYTES)) {
-      throw new BufferError(
-        'BUFFER_OUT_OF_BOUNDS',
-        `TSID byte range ${offset}:${offset + TSID_BYTES - 1} is out of buffer bounds`,
-        { strategy: 'tsid' },
-      )
-    }
-    writeTsidBytesUnchecked(packed, buf, offset)
-    return buf
-  }
-
-  return packed
+  return Object.assign(customTsid, {
+    timestamp: (id: bigint) => timestamp(id, layout.epoch),
+    min: (msecs: number) => min(msecs, layout.epoch),
+    max: (msecs: number) => max(msecs, layout.epoch),
+  })
 }
 
 /**
@@ -299,10 +346,18 @@ function fromBytes(bytes: Uint8Array): bigint {
  */
 function timestamp(id: bigint, epoch: number = TSID_EPOCH): number {
   assertValidTsid(id)
-  if (!Number.isInteger(epoch)) {
-    throw new InvalidInputError('EPOCH_INVALID', 'epoch must be a finite integer', { strategy: 'tsid' })
-  }
-  return epoch + Number(id >> BigInt(RANDOM_BITS))
+  assertValidEpoch(epoch)
+  return epoch + Number(id >> TIMESTAMP_SHIFT)
+}
+
+function min(msecs: number, epoch: number = TSID_EPOCH): bigint {
+  assertValidEpoch(epoch)
+  return pack(elapsedSince(epoch, msecs), 0, 0, 0)
+}
+
+function max(msecs: number, epoch: number = TSID_EPOCH): bigint {
+  assertValidEpoch(epoch)
+  return pack(elapsedSince(epoch, msecs), 0, 0, (1 << RANDOM_BITS) - 1)
 }
 
 /**
@@ -349,6 +404,9 @@ function toString(id: bigint): string {
  * // => "0QXW2CK4XZM2A"
  * tsid.fromString(str) === id // true
  *
+ * // Bind a node ID and epoch once
+ * const orderId = tsid.create({ node: 7, epoch: 1704067200000 })
+ *
  * // Extract timestamp
  * const ts = tsid.timestamp(id)
  * console.log(new Date(ts))
@@ -367,6 +425,9 @@ export const tsid: Tsid = Object.assign(tsidFn, {
   toString,
   fromString: decodeTsidString,
   timestamp,
+  min,
+  max,
+  create,
   isValid,
   NIL,
   MAX,

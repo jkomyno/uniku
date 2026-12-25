@@ -72,8 +72,11 @@ pnpm build
 # Run all benchmarks
 pnpm bench
 
-# Run compatibility benchmarks vs npm alternatives
+# Run compatibility benchmarks vs npm alternatives on Node.js
 pnpm bench:compat
+
+# Run them on Bun
+UNIKU_BENCH_RUNTIME=bun pnpm --filter uniku bench:compat
 
 # Generate benchmark summary (requires Bun)
 pnpm bench:summary
@@ -129,14 +132,16 @@ packages/
   uniku/                 # Core ID generation library
     src/
       common/
+        base32.ts        # 128-bit Base32 encoding for ULID and TypeID
+        bounds.ts        # Fillers for min() and max()
         bytes.ts         # Byte manipulation (increment, timestamp writing)
-        random-pool.ts   # Thread-safe random byte pooling (for CUID2)
-        random.ts        # Simple random pool for UUID/ULID/KSUID
+        hex.ts           # Hex encoding and decoding tables
+        random.ts        # Random pool shared by every generator
       uuid/
         v4.ts            # UUID v4 implementation
         v7.ts            # UUID v7 (RFC 9562, time-ordered)
+        uuid.ts          # Validation and conversion for any UUID version
         common/
-          hex.ts         # Hex encoding utilities
           uuid.ts        # UUID formatting and parsing
       ulid/
         ulid.ts          # ULID implementation

@@ -1,4 +1,5 @@
 import { sha3_512 } from '@noble/hashes/sha3.js'
+import { bytesToHex } from '@noble/hashes/utils.js'
 import { randomUint32 } from '../common/random'
 import { InvalidInputError } from '../errors'
 
@@ -66,22 +67,8 @@ function initializeCounter(): number {
 
 // --- Base36 utilities ---
 
-function bufToBigInt(buf: Uint8Array): bigint {
-  let value = 0n
-  for (const byte of buf) {
-    value = value * 256n + BigInt(byte)
-  }
-  return value
-}
-
-function bigIntToBase36(value: bigint): string {
-  if (value === 0n) return '0'
-  const chars: string[] = []
-  while (value > 0n) {
-    chars.push(ALPHABET[Number(value % 36n)])
-    value = value / 36n
-  }
-  return chars.reverse().join('')
+function toBase36(bytes: Uint8Array): string {
+  return BigInt(`0x${bytesToHex(bytes)}`).toString(36)
 }
 
 function randomLetter(random: () => number): string {
@@ -112,13 +99,13 @@ function createFingerprint(): string {
   const globals = Object.keys(globalThis).toString()
   const sourceString = globals + createEntropy(BIG_LENGTH, random)
   const hashed = hash(sourceString)
-  return bigIntToBase36(bufToBigInt(hashed)).slice(1, BIG_LENGTH + 1)
+  return toBase36(hashed).slice(1, BIG_LENGTH + 1)
 }
 
 // --- Random function factory ---
 
 /**
- * Get a random number in [0, 1) using CUID2's own random pool.
+ * Get a random number in [0, 1) from the shared random pool.
  */
 function getCryptoRandom(): number {
   return randomUint32() / 0x100000000
@@ -178,7 +165,7 @@ function cuid2Fn(options?: Cuid2Options): string {
 
   const hashInput = time + salt + count + state.fingerprint
   const hashed = hash(hashInput)
-  const base36Hash = bigIntToBase36(bufToBigInt(hashed))
+  const base36Hash = toBase36(hashed)
 
   // Drop first char of hash to avoid histogram bias, prepend random letter
   return firstLetter + base36Hash.slice(1, length)
