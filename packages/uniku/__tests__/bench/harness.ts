@@ -1,5 +1,13 @@
 import type { BenchRunOptions } from 'vitest'
 
+// The bench scripts name the runtime they launch. Vitest starts its own workers, so check here
+// that the measured code really runs on it.
+const expectedRuntime = process.env.UNIKU_BENCH_RUNTIME
+const actualRuntime = process.versions.bun ? 'bun' : 'node'
+if (expectedRuntime && expectedRuntime !== actualRuntime) {
+  throw new Error(`Expected the benchmark to run on ${expectedRuntime}, but it runs on ${actualRuntime}`)
+}
+
 export const BENCH_RUN_OPTIONS: BenchRunOptions = {
   iterations: 100,
   time: 1500,

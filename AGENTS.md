@@ -14,7 +14,7 @@ pnpm typecheck      # TypeScript type checking
 pnpm lint:fix       # Fix lint issues
 pnpm examples:check # Typecheck and run the docs integration examples
 pnpm bench:summary  # Run benchmarks to compare uniku to other npm packages, displays summary table
-pnpm --filter uniku bench:cold-start # Report fresh-Node-process cold-start timing for every generator
+pnpm --filter uniku bench:cold-start # Report fresh-process cold-start timing for every generator
 pnpm bundle:summary # Run bundle size analysis, displays summary table
 pnpm changeset      # Create changeset for versioning
 ```
@@ -26,6 +26,7 @@ pnpm changeset      # Create changeset for versioning
 - **Lint and format**: oxlint (`.oxlintrc.json`) runs the anti-slop and no-slop plugins vendored under `tools/oxlint/`; oxfmt (`.oxfmtrc.json`) formats. Keep the vendored `anti-slop` sources unchanged. Fix findings in code, and add an override only for a directory-level contract, with a comment stating it
 - **Published packages**: `packages/uniku` (ID generators) and `packages/cli` (the `uniku` command)
 - **Registry codemods**: `codemods/v1` is a private workspace published only through its separately tagged Codemod Registry workflow. CI verifies its unit, consumer migration, and exact-output fixture tests with `pnpm --filter @jkomyno/uniku-v1 test`, plus `pnpm --filter @jkomyno/uniku-v1 workflow:validate`.
+- **CLI binaries**: `packages/cli/scripts/build-binary.ts` compiles ahead of time with Bun, for the current platform only, and leaves out runtime parts the CLI never calls. `smoke-binary.ts` compares the packaged binary with the source. CI and Release run both on one runner per platform through `.github/workflows/cli-binaries.yaml`
 - **Release scope**: Changesets versions and tags only the published packages; keep private workspaces such as `examples` and the Cloudflare E2E workspace out of generated versions, tags, and changelogs
 - **Runnable docs examples**: `examples` contains Bun tests for the typechecked Hono, Drizzle v1, and Effect v4 examples rendered by the docs site
 - **Docs picker widget**: `apps/docs/src/lib/id-formats.ts` is the only statement of what each format spends, as bit budgets that derive length, storage, creation order, and collision space. `id-collision.ts` turns a workload into odds through knotkit's Poisson survival probability, and `id-picker.ts` ranks formats against it. The docs app is the only private workspace that imports `uniku` at runtime; keep its claims inside that registry and hold them with `apps/docs/src/**/*.test.ts` (`pnpm --filter @uniku/docs test:unit`)
@@ -70,8 +71,9 @@ Repo-local skills live under `.agents/skills`:
 - Integration tests cross-validate with npm reference packages
 - E2E tests run in Cloudflare Workers environment
 - Vitest 5 is the default (`catalog:`). Only the Cloudflare e2e workspace uses the `vitest4` catalog in `pnpm-workspace.yaml`, because `@cloudflare/vitest-pool-workers` requires Vitest 4
-- The competitor benchmark job (push to `main`, weekly schedule, manual dispatch) runs each implementation in a fresh process, alternates balanced launch orders across four repetitions, aggregates per-row medians into the job summary, and updates the rolling `gh-benchmarks` baseline only from `main`.
-- The pull request benchmark job is a same-runner A/B: `scripts/bench-ab.ts` runs only uniku's compat rows in the PR head and a merge-base worktree, alternating order over four repetitions per side, and `bench-compare.ts` compares the medians. The PR comment also diffs `bundle-summary.ts` sizes against the merge base and reports head cold starts. Regressions warn and never fail the PR.
+- Both benchmark jobs measure every row on the `node` and `bun` versions pinned under `[tools]` in `mise.toml`, the same ones that tests use, on one runner, and `bench-runtimes.ts` prints the Bun versus Node.js table. `UNIKU_BENCH_RUNTIME=bun` selects Bun for a local `bench:compat`.
+- The competitor benchmark job (push to `main`, weekly schedule, manual dispatch) runs each implementation in a fresh process, alternates balanced launch orders across four repetitions, aggregates per-row medians into the job summary, and updates the rolling `baseline-node.json` and `baseline-bun.json` on `gh-benchmarks` only from `main`.
+- The pull request benchmark job is a same-runner A/B: `scripts/bench-ab.ts` runs only uniku's compat rows in the PR head and a merge-base worktree, alternating order over four repetitions per side and runtime, and `bench-compare.ts` compares the medians. The job copies the head's `harness.ts` into the merge base, so both sides measure the same way. The PR comment also diffs `bundle-summary.ts` sizes against the merge base and reports head cold starts. Regressions warn and never fail the PR.
 - Benchmarks use the Vitest 5 `bench` fixture in the `benchmarks (bench)` project. They import the built package (`uniku/*`) through plain Node imports, so run `pnpm build` first, and they time calls in calibrated batches through `__tests__/bench/harness.ts`
 
 ## Package Guidelines

@@ -3,7 +3,14 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { type Benchmark, type BenchResults, benchResultsFromVitestReport, loadVitestJsonReport } from './bench-results'
+import {
+  BENCH_RUNTIMES,
+  type Benchmark,
+  type BenchResults,
+  type BenchRuntime,
+  benchResultsFromVitestReport,
+  loadVitestJsonReport,
+} from './bench-results'
 
 /** The project Vitest clones from `benchmarks` in vitest.config.ts to run benchmark files. */
 const BENCHMARK_PROJECT = 'benchmarks (bench)'
@@ -12,10 +19,14 @@ export const BENCHMARK_ORDERS = ['uniku-first', 'reference-first'] as const
 export type BenchmarkOrder = (typeof BENCHMARK_ORDERS)[number]
 export type BenchmarkImplementation = 'uniku' | 'reference'
 
+/** Bun runs this script, so the Bun under test is this process. Node.js comes from `PATH`. */
+const RUNTIME_EXECUTABLES = { node: 'node', bun: process.execPath } satisfies Record<BenchRuntime, string>
+
 interface CompatBenchProcess {
   /** The package directory whose bench file and build the process measures. */
   packageRoot: string
   implementation: BenchmarkImplementation
+  runtime: BenchRuntime
   /** Where Vitest writes its JSON report. */
   reportPath: string
 }
@@ -27,13 +38,13 @@ interface CompatBenchProcess {
 export async function runCompatBenchProcess({
   packageRoot,
   implementation,
+  runtime,
   reportPath,
 }: CompatBenchProcess): Promise<BenchResults> {
   const child = Bun.spawn(
     [
-      'pnpm',
-      'exec',
-      'vitest',
+      RUNTIME_EXECUTABLES[runtime],
+      './node_modules/vitest/vitest.mjs',
       'bench',
       './__tests__/bench/compat.bench.ts',
       '--run',
@@ -45,7 +56,7 @@ export async function runCompatBenchProcess({
     ],
     {
       cwd: packageRoot,
-      env: { ...Bun.env, UNIKU_BENCH_IMPLEMENTATION: implementation },
+      env: { ...Bun.env, UNIKU_BENCH_IMPLEMENTATION: implementation, UNIKU_BENCH_RUNTIME: runtime },
       stdout: 'inherit',
       stderr: 'inherit',
     },
@@ -53,7 +64,7 @@ export async function runCompatBenchProcess({
 
   const exitCode = await child.exited
   if (exitCode !== 0) {
-    throw new Error(`${implementation} benchmark process in ${packageRoot} exited with code ${exitCode}`)
+    throw new Error(`${implementation} benchmark process on ${runtime} in ${packageRoot} exited with code ${exitCode}`)
   }
   return benchResultsFromVitestReport(loadVitestJsonReport(reportPath))
 }
@@ -112,6 +123,12 @@ async function run(): Promise<void> {
     throw new Error(`UNIKU_BENCH_ORDER must be one of: ${BENCHMARK_ORDERS.join(', ')}`)
   }
 
+  const requestedRuntime = process.env.UNIKU_BENCH_RUNTIME ?? 'node'
+  const runtime = BENCH_RUNTIMES.find((candidate) => candidate === requestedRuntime)
+  if (!runtime) {
+    throw new Error(`UNIKU_BENCH_RUNTIME must be one of: ${BENCH_RUNTIMES.join(', ')}`)
+  }
+
   const packageRoot = resolve(import.meta.dir, '..')
   const outputPath = resolve(packageRoot, 'bench-results.json')
   const temporaryDirectory = mkdtempSync(join(tmpdir(), 'uniku-bench-'))
@@ -120,7 +137,7 @@ async function run(): Promise<void> {
     const results: BenchResults[] = []
     for (const implementation of implementationsForOrder(order)) {
       const reportPath = join(temporaryDirectory, `${implementation}.json`)
-      results.push(await runCompatBenchProcess({ packageRoot, implementation, reportPath }))
+      results.push(await runCompatBenchProcess({ packageRoot, implementation, runtime, reportPath }))
     }
 
     writeFileSync(outputPath, `${JSON.stringify(mergeImplementationResults(results), null, 2)}\n`)

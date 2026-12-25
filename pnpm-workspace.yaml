@@ -13,6 +13,8 @@ allowBuilds:
   workerd: true
 
 catalog:
+  # Keep in step with the bun version in mise.toml.
+  "@types/bun": ^1.5.0
   typescript: ^6.0.3
   vitest: ^5.1.0
   "@vitest/coverage-v8": ^5.1.0

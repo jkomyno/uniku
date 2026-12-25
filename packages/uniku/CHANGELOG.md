@@ -9,19 +9,11 @@
 
 ### Minor Changes
 
-- Add `min(msecs)` and `max(msecs)` to UUID v7, ULID, TypeID, KSUID, ObjectID, XID, and TSID. They return the lowest and highest ID for a timestamp, so a primary key can serve a time-range query.
-- Add `uniku/uuid` to validate, read the version of, and convert UUIDs of any version.
-- Add `nanoid.create({ alphabet, length })`, whose `isValid()` checks the exact length and alphabet.
-- Add `tsid.create({ epoch, node, nodeBits })`, which binds a layout to generation, `timestamp()`, `min()`, and `max()`.
 - Type `typeid('user')` as `` `user_${string}` `` when the prefix is a literal.
-- Read `globalThis.crypto` on first use, so importing a generator works before a polyfill is installed.
 
 ### Patch Changes
 
-- Generate and parse IDs faster by building strings in fewer steps, drawing from one 4 KB random pool, and removing BigInt loops from KSUID and CUID v2. ID formats and deterministic outputs are unchanged.
-- Stop a stored Nanoid from keeping a pool of up to 64 KB in memory.
-- Read caller `random` bytes before writing, so UUID v4, UUID v7, KSUID, ObjectID, and XID accept a `random` array that shares memory with the output buffer.
-- Throw `TIMESTAMP_OUT_OF_RANGE` from UUID v7 and ULID when the system clock is outside the 48-bit range.
+- Include the `0.11.0` release: `min()` and `max()` time-range bounds, `uniku/uuid`, `nanoid.create()`, `tsid.create()`, and faster generation.
 - Include the `0.10.0` release: `uniku/uuid/v8` and `uniku/sqid`.
 - Include the `0.8.0` and `0.9.0` releases: configured TSID sequencing, Node.js 22.12.0 minimum support, insecure-context UUID v4 generation, stricter Nanoid and byte-codec validation, monotonic timestamp overflow handling, and UUID v7 timestamp version checks. Preserve the v1 entry-point and option-alias removals.
 - Update the v1 codemod and migration guide for the current error-code catalog.
@@ -32,6 +24,27 @@
 
 - Include the `0.7.0` changes: `uniku/uuid/v5` and TypeID conversions that accept a UUID of any version.
 - Remove the deprecated `secs`, `seq`, and Nanoid object-form `size` aliases after their final migration release in `0.6.0`. Use `msecs`, `counter`, and `length` instead. `CONFLICTING_OPTIONS` is also removed from the v1 error-code catalog because no supported option pair conflicts after these aliases are gone.
+
+## 0.11.0
+
+### Minor Changes
+
+- adeb6a1: Add time-range bounds, UUID helpers for any version, and bound generators.
+
+  - `min(msecs)` and `max(msecs)` on UUID v7, ULID, TypeID, KSUID, ObjectID, XID, and TSID return the lowest and highest ID for a timestamp, so a primary key can serve a time-range query.
+  - `uniku/uuid` validates, reads the version of, and converts UUIDs of any version.
+  - `nanoid.create({ alphabet, length })` returns a generator whose `isValid()` checks the exact length and alphabet.
+  - `tsid.create({ epoch, node, nodeBits })` binds one layout to generation, `timestamp()`, `min()`, and `max()`.
+
+### Patch Changes
+
+- adeb6a1: Generate and parse most IDs faster, and fix edge cases in random input and clocks. ID formats and deterministic outputs are unchanged.
+
+  - Draw from one 4 KB random pool, build strings in fewer steps, and remove BigInt loops from KSUID and CUID v2. UUID v4 on Bun and Nanoids longer than 21 characters are slower than before.
+  - Stop a stored Nanoid from keeping a pool of up to 64 KB in memory.
+  - Read caller `random` bytes before writing, so UUID v4, UUID v7, KSUID, ObjectID, and XID accept a `random` array that shares memory with the output buffer.
+  - Throw `TIMESTAMP_OUT_OF_RANGE` from UUID v7 and ULID when the system clock is outside the 48-bit range.
+  - Read `globalThis.crypto` on first use, so importing a generator works before a polyfill is installed.
 
 ## 0.10.0
 

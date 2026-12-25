@@ -49,7 +49,7 @@ version and are removed only in the next major version.
 
 ### v1 release candidate contract
 
-`uniku@0.10.0` is the latest stable release with the deprecated `secs`, `seq`, and
+`uniku@0.11.0` is the latest stable release with the deprecated `secs`, `seq`, and
 object-form Nanoid `size` aliases. The v1 release candidate removes them. The release
 candidate exposes only the canonical v1 spellings:
 
@@ -70,8 +70,8 @@ The library is ESM-only and targets ES2023 plus the Web Crypto API.
 The v1 compatibility matrix covers:
 
 - Node.js `>=22.12.0`, tested at that exact floor, on Node.js 24 LTS, and on the
-  Mise-pinned Node.js 25.x release;
-- current stable Bun, with the latest canary exercised in CI;
+  Mise-pinned Node.js 26 LTS release;
+- the Mise-pinned current stable Bun release;
 - the Mise-pinned latest stable Deno 2 release;
 - Cloudflare Workers;
 - current stable Chromium and compatible evergreen browsers.
@@ -200,15 +200,16 @@ release gates.
 
 The compatibility benchmark runs uniku and each reference implementation in
 fresh processes, with four repetitions split evenly between both launch
-orders. Each sample times a calibrated batch of calls against the built entry
-points. Its result is the per-row median, and the `gh-benchmarks` baseline
-retains a rolling history of action-level medians. This competitor run happens
+orders. Every row runs on the Node.js LTS and Bun versions pinned in
+`mise.toml`, on one runner. Each sample times a calibrated batch of calls against the built entry
+points. Its result is the per-row median, and the `gh-benchmarks` baselines
+retain a rolling history of action-level medians for each runtime. This competitor run happens
 on `main`, weekly, and on demand. Pull requests instead compare uniku's rows
 against the merge base on the same runner, with four alternating repetitions per
-side, and diff the bundle size of every entry point against the merge base.
+side and runtime, and diff the bundle size of every entry point against the merge base.
 Comparison uses each runner's RME and robust within-action repetition
-dispersion, plus robust across-action dispersion for the rolling baseline. Node
-cold starts are measured separately from built entry points as both
+dispersion, plus robust across-action dispersion for the rolling baseline. Cold
+starts are measured separately from built entry points as both
 process-to-exit and import-plus-first generation time. They are not mixed with
 warmed throughput measurements.
 

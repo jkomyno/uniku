@@ -13,8 +13,7 @@ Fixes ship in a new release of the current major version. Older versions do not 
 
 Do not describe the vulnerability in a public issue.
 
-Open the repository's [Security tab](https://github.com/jkomyno/uniku/security) and choose **Report a vulnerability**. If that button is missing, open an issue that asks for a private contact and leaves out every detail of the problem.
-
+Open the repository's [Security tab](https://github.com/jkomyno/uniku/security) and choose **Report a vulnerability**.
 Include the affected version, the runtime, and the smallest code that shows the problem.
 
 ## What counts

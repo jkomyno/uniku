@@ -11,20 +11,12 @@ import * as BunRuntime from '@effect/platform-bun/BunRuntime'
 import * as BunServices from '@effect/platform-bun/BunServices'
 import { Console, Effect } from 'effect'
 import { ChildProcess, ChildProcessSpawner } from 'effect/process'
+import { ARTIFACT_NAME, BINARY_NAME } from './artifact'
 import { exec } from './exec'
 
 // ── Constants ───────────────────────────────────────────────────────
 
-const BINARY_NAME = 'uniku'
 const INSTALL_DIR = process.env.UNIKU_INSTALL_DIR ?? '/usr/local/bin'
-
-// ── Platform detection ──────────────────────────────────────────────
-
-function detectArtifactName(): string {
-  const platform = process.platform === 'darwin' ? 'darwin' : 'linux'
-  const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
-  return `${BINARY_NAME}-${platform}-${arch}`
-}
 
 // ── Helpers ─────────────────────────────────────────────────────────
 
@@ -40,8 +32,7 @@ function isWritable(dir: string): boolean {
 
 const program = Effect.gen(function* () {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
-  const artifactName = detectArtifactName()
-  const binaryPath = `dist/${artifactName}`
+  const binaryPath = `dist/${ARTIFACT_NAME}`
   const destPath = `${INSTALL_DIR}/${BINARY_NAME}`
 
   yield* Console.log('Installing uniku CLI binary')
@@ -61,9 +52,9 @@ const program = Effect.gen(function* () {
   const runWithSudo = !isWritable(INSTALL_DIR)
   if (runWithSudo) {
     yield* Console.log('  Elevated permissions required')
-    yield* exec(`sudo cp ${artifactName} → ${destPath}`, 'sudo', 'cp', binaryPath, destPath)
+    yield* exec(`sudo cp ${ARTIFACT_NAME} → ${destPath}`, 'sudo', 'cp', binaryPath, destPath)
   } else {
-    yield* exec(`cp ${artifactName} → ${destPath}`, 'cp', binaryPath, destPath)
+    yield* exec(`cp ${ARTIFACT_NAME} → ${destPath}`, 'cp', binaryPath, destPath)
   }
 
   // Make executable

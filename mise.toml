@@ -1,10 +1,11 @@
+# Development, tests, and benchmarks all use these versions.
 [tools]
 actionlint = "1.7.12"
-bun = "1.3.14"
+bun = "1.5.0"
 deno = "2.9.2"
-node = "25.9.0"
+node = "26.15.1"
 
+# Older Node.js versions that CI also tests the library on.
 [vars]
-bun_test = "canary"
 node_compat = "22.12.0"
-node_lts = "24.22.3"
+node_previous_lts = "24.22.3"

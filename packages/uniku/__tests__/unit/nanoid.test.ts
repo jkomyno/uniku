@@ -36,6 +36,37 @@ describe('nanoid', () => {
     }
   })
 
+  it('maps one pooled random byte to each character at every short length', async () => {
+    let nextByte = 0
+    vi.stubGlobal('crypto', {
+      getRandomValues: (bytes: Uint8Array): Uint8Array => {
+        for (let i = 0; i < bytes.length; i++) {
+          bytes[i] = nextByte
+          nextByte = (nextByte + 1) & 0xff
+        }
+        return bytes
+      },
+    })
+
+    try {
+      // Bytes count up, so every ID is a run of consecutive alphabet characters.
+      const runs = URL_ALPHABET.repeat(2)
+      for (const size of [...Array.from({ length: 24 }, (_, i) => i + 1), 32]) {
+        nextByte = 0
+        vi.resetModules()
+        const { nanoid: isolatedNanoid } = await import('@/src/nanoid/nanoid')
+
+        expect(isolatedNanoid(size) + isolatedNanoid(size)).toBe(URL_ALPHABET.slice(0, size * 2))
+
+        // Enough IDs to refill the 4 KB pool at every size.
+        const ids = Array.from({ length: 5000 }, () => isolatedNanoid(size))
+        expect(ids.filter((id) => id.length !== size || !runs.includes(id))).toEqual([])
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('generates custom size with number argument', () => {
     expect(nanoid(10)).toHaveLength(10)
     expect(nanoid(50)).toHaveLength(50)
