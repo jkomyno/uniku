@@ -1,0 +1,1 @@
+import{O as e}from"./dist-Dzo_rsOj.js";export{e as isSpecialLang};
