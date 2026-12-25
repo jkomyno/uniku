@@ -188,8 +188,11 @@ jobs:
           "$prefix_dir/bin/uniku" --help >/dev/null
           "$prefix_dir/bin/uniku" uuid >/dev/null
 
+  # Release waits for this workflow to pass on main, so a shortage of macOS runners would block it.
+  # Pull requests must be up to date with main, so they have already built the same code.
   cli-binaries:
     name: CLI Binaries
+    if: github.event_name != 'push'
     uses: ./.github/workflows/cli-binaries.yaml
 
   preview:
