@@ -159,6 +159,9 @@ function validateLength(size: number): void {
   }
 }
 
+// Consecutive IDs usually share a length, so the last array of character codes is reused.
+let scratch: number[] = []
+
 /**
  * Generate an ID from the shared random pool.
  *
@@ -169,8 +172,15 @@ function validateLength(size: number): void {
  * The result is built in one call, so it holds no reference to a larger string: a slice of a
  * pre-rendered pool would keep the whole pool alive.
  */
-function generateFromPool({ mask, codes, accepted }: Alphabet, size: number): string {
-  const id = new Array<number>(size)
+function generateFromPool(alphabet: Alphabet, size: number): string {
+  if (alphabet === DEFAULT_ALPHABET && size <= DEFAULT_SIZE) {
+    return generateShort(size)
+  }
+  const { mask, codes, accepted } = alphabet
+  if (scratch.length !== size) {
+    scratch = new Array<number>(size)
+  }
+  const id = scratch
   let filled = 0
   while (filled < size) {
     const count = size - filled
@@ -210,33 +220,87 @@ function generateFromRandom({ characters, mask }: Alphabet, size: number, random
   return id
 }
 
-/** The default 21-character path, unrolled because it is the one nearly every caller takes. */
-function generateDefault(): string {
+const { fromCharCode } = String
+
+/**
+ * Generate a default-alphabet ID of up to 21 characters.
+ *
+ * Passing each character as its own argument is about twice as fast as filling an array first,
+ * and unlike a slice of a larger string it keeps nothing else alive. Characters are read in
+ * steps of 8. Those past `size` are discarded, so they never reach an ID.
+ */
+function generateShort(size: number): string {
   const { codes } = DEFAULT_ALPHABET
-  const start = reserveRandom(DEFAULT_SIZE)
-  return String.fromCharCode(
-    codes[pool[start] & 63],
-    codes[pool[start + 1] & 63],
-    codes[pool[start + 2] & 63],
-    codes[pool[start + 3] & 63],
-    codes[pool[start + 4] & 63],
-    codes[pool[start + 5] & 63],
-    codes[pool[start + 6] & 63],
-    codes[pool[start + 7] & 63],
-    codes[pool[start + 8] & 63],
-    codes[pool[start + 9] & 63],
-    codes[pool[start + 10] & 63],
-    codes[pool[start + 11] & 63],
-    codes[pool[start + 12] & 63],
-    codes[pool[start + 13] & 63],
-    codes[pool[start + 14] & 63],
-    codes[pool[start + 15] & 63],
-    codes[pool[start + 16] & 63],
-    codes[pool[start + 17] & 63],
-    codes[pool[start + 18] & 63],
-    codes[pool[start + 19] & 63],
-    codes[pool[start + 20] & 63],
-  )
+  const start = reserveRandom(size)
+  const c0 = codes[pool[start] & 63]
+  const c1 = codes[pool[start + 1] & 63]
+  const c2 = codes[pool[start + 2] & 63]
+  const c3 = codes[pool[start + 3] & 63]
+  const c4 = codes[pool[start + 4] & 63]
+  const c5 = codes[pool[start + 5] & 63]
+  const c6 = codes[pool[start + 6] & 63]
+  const c7 = codes[pool[start + 7] & 63]
+  switch (size) {
+    case 1:
+      return fromCharCode(c0)
+    case 2:
+      return fromCharCode(c0, c1)
+    case 3:
+      return fromCharCode(c0, c1, c2)
+    case 4:
+      return fromCharCode(c0, c1, c2, c3)
+    case 5:
+      return fromCharCode(c0, c1, c2, c3, c4)
+    case 6:
+      return fromCharCode(c0, c1, c2, c3, c4, c5)
+    case 7:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6)
+    case 8:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7)
+  }
+  const c8 = codes[pool[start + 8] & 63]
+  const c9 = codes[pool[start + 9] & 63]
+  const c10 = codes[pool[start + 10] & 63]
+  const c11 = codes[pool[start + 11] & 63]
+  const c12 = codes[pool[start + 12] & 63]
+  const c13 = codes[pool[start + 13] & 63]
+  const c14 = codes[pool[start + 14] & 63]
+  const c15 = codes[pool[start + 15] & 63]
+  switch (size) {
+    case 9:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8)
+    case 10:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9)
+    case 11:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10)
+    case 12:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11)
+    case 13:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12)
+    case 14:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13)
+    case 15:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14)
+    case 16:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15)
+  }
+  const c16 = codes[pool[start + 16] & 63]
+  const c17 = codes[pool[start + 17] & 63]
+  const c18 = codes[pool[start + 18] & 63]
+  const c19 = codes[pool[start + 19] & 63]
+  const c20 = codes[pool[start + 20] & 63]
+  switch (size) {
+    case 17:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16)
+    case 18:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17)
+    case 19:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18)
+    case 20:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19)
+    default:
+      return fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20)
+  }
 }
 
 // Overloads
@@ -245,10 +309,15 @@ function nanoidFn(size: number): string
 function nanoidFn(options: NanoidOptions): string
 function nanoidFn(sizeOrOptions?: number | NanoidOptions): string {
   if (sizeOrOptions === undefined) {
-    return generateDefault()
+    return generateShort(DEFAULT_SIZE)
   }
 
-  const options: NanoidOptions = typeof sizeOrOptions === 'number' ? { length: sizeOrOptions } : sizeOrOptions
+  if (typeof sizeOrOptions === 'number') {
+    validateLength(sizeOrOptions)
+    return generateFromPool(DEFAULT_ALPHABET, sizeOrOptions)
+  }
+
+  const options = sizeOrOptions
   if (options.length !== undefined && options.size !== undefined) {
     throw new InvalidInputError('CONFLICTING_OPTIONS', 'Pass only one of `length` or `size`, not both', {
       strategy: 'nanoid',
@@ -265,7 +334,7 @@ function create({
   alphabet: characters = URL_ALPHABET,
   length = DEFAULT_SIZE,
 }: NanoidCreateOptions = {}): CustomNanoid {
-  const alphabet = compileAlphabet(characters)
+  const alphabet = resolveAlphabet(characters)
   validateLength(length)
 
   return Object.assign(() => generateFromPool(alphabet, length), {
