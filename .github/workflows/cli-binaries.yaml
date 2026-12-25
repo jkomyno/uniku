@@ -1,7 +1,7 @@
 name: CLI Binaries
 
 # Bun compiles ahead of time only for the platform it runs on, so each binary builds on its own
-# runner. CI and Release both call this workflow, so a release ships what CI tested.
+# runner. Pull request CI and Release both call this workflow, so a release ships what CI tested.
 on:
   workflow_call:
 
