@@ -23,7 +23,9 @@ function formatMs(value) {
   return `${value.toFixed(1)} ms`
 }
 
-console.log('### Cold Start (Node)\n')
+const runtime = process.versions.bun ? `Bun ${process.versions.bun}` : `Node.js ${process.versions.node}`
+
+console.log(`### Cold Start (${runtime})\n`)
 console.log('| Generator | Process to exit (median / p95) | Import + first ID (median / p95) |')
 console.log('|-----------|--------------------------------|----------------------------------|')
 

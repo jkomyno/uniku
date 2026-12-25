@@ -1,7 +1,7 @@
 import { KSUID as npmKsuid } from '@owpz/ksuid'
 import { createId as npmCuid2, isCuid as npmIsCuid } from '@paralleldrive/cuid2'
 import { ObjectId as NpmObjectId } from 'bson'
-import { nanoid as npmNanoid } from 'nanoid'
+import { customAlphabet as npmCustomAlphabet, nanoid as npmNanoid } from 'nanoid'
 import { init as initNeXid, XID as npmNeXid } from 'nexid'
 import NpmSqids, { defaultOptions as npmSqidsDefaults } from 'sqids'
 import { TSID as npmTsid } from 'tsid-ts'
@@ -59,6 +59,9 @@ const unikuSqids = sqid.create({ blocklist: sqidsBlocklist })
 const npmSqids = new NpmSqids({ blocklist: new Set(sqidsBlocklist) })
 const SQIDS_BENCHMARK_NAME = 'Sqids (3 numbers, upstream blocklist)'
 const SQID_NUMBERS = [1_234_567, 73_021, 26]
+const BASE36 = '0123456789abcdefghijklmnopqrstuvwxyz'
+const unikuBase36 = nanoid.create({ alphabet: BASE36 })
+const npmBase36 = npmCustomAlphabet(BASE36, 21)
 const V5_NAME = 'www.example.com'
 const V5_LONG_NAME = 'x'.repeat(256)
 
@@ -103,6 +106,7 @@ describe('Generation', () => {
   row('TypeID', { uniku: () => typeid('user'), npm: () => npmTypeid('user').toString() })
   row('NanoID', { uniku: () => nanoid(), npm: () => npmNanoid() })
   row('NanoID (10)', { uniku: () => nanoid(10), npm: () => npmNanoid(10) })
+  row('NanoID (base36 alphabet)', { uniku: () => unikuBase36(), npm: () => npmBase36() })
   row('CUID2', { uniku: () => cuid2(), npm: () => npmCuid2() })
   // npmKsuid.random() returns a Buffer wrapper, so the string conversion is part of the work.
   row('KSUID', { uniku: () => ksuid(), npm: () => npmKsuid.random().toString() })
