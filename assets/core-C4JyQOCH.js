@@ -1,0 +1,1 @@
+import{O as e}from"./dist-B-l4-WVq.js";export{e as isSpecialLang};
