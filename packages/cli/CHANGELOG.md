@@ -1,5 +1,13 @@
 # @uniku/cli
 
+## 0.10.1
+
+### Patch Changes
+
+- Updated dependencies [adeb6a1]
+- Updated dependencies [adeb6a1]
+  - uniku@0.11.0
+
 ## 0.10.0
 
 ### Minor Changes

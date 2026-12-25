@@ -1,5 +1,26 @@
 # uniku
 
+## 0.11.0
+
+### Minor Changes
+
+- adeb6a1: Add time-range bounds, UUID helpers for any version, and bound generators.
+
+  - `min(msecs)` and `max(msecs)` on UUID v7, ULID, TypeID, KSUID, ObjectID, XID, and TSID return the lowest and highest ID for a timestamp, so a primary key can serve a time-range query.
+  - `uniku/uuid` validates, reads the version of, and converts UUIDs of any version.
+  - `nanoid.create({ alphabet, length })` returns a generator whose `isValid()` checks the exact length and alphabet.
+  - `tsid.create({ epoch, node, nodeBits })` binds one layout to generation, `timestamp()`, `min()`, and `max()`.
+
+### Patch Changes
+
+- adeb6a1: Generate and parse most IDs faster, and fix edge cases in random input and clocks. ID formats and deterministic outputs are unchanged.
+
+  - Draw from one 4 KB random pool, build strings in fewer steps, and remove BigInt loops from KSUID and CUID v2. UUID v4 on Bun and Nanoids longer than 21 characters are slower than before.
+  - Stop a stored Nanoid from keeping a pool of up to 64 KB in memory.
+  - Read caller `random` bytes before writing, so UUID v4, UUID v7, KSUID, ObjectID, and XID accept a `random` array that shares memory with the output buffer.
+  - Throw `TIMESTAMP_OUT_OF_RANGE` from UUID v7 and ULID when the system clock is outside the 48-bit range.
+  - Read `globalThis.crypto` on first use, so importing a generator works before a polyfill is installed.
+
 ## 0.10.0
 
 ### Minor Changes
