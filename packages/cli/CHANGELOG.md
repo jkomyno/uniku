@@ -1,5 +1,11 @@
 # @uniku/cli
 
+## 0.10.2
+
+### Patch Changes
+
+- ebb06c3: Make the standalone binaries smaller to download and faster to start. Commands and output are unchanged.
+
 ## 0.10.1
 
 ### Patch Changes

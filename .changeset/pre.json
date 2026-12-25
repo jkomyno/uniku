@@ -2,7 +2,7 @@
   "mode": "pre",
   "tag": "rc",
   "initialVersions": {
-    "@uniku/cli": "0.10.1",
+    "@uniku/cli": "0.10.2",
     "uniku": "0.11.0"
   },
   "changesets": ["bright-rivers-release", "quiet-aliases-retire"]
