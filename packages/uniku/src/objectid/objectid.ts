@@ -42,13 +42,6 @@ export type ObjectIdOptions = {
    */
   msecs?: number
   /**
-   * Deprecated alias for `msecs`; timestamp in seconds since the Unix epoch.
-   *
-   * @deprecated Use `msecs` instead. Will be removed in `1.0.0-rc.1`.
-   */
-  // TODO(v1-rc.1): remove this alias (tracked in docs/STABILITY.md).
-  secs?: number
-  /**
    * 24-bit counter value (0 to 0xFFFFFF).
    */
   counter?: number
@@ -141,7 +134,8 @@ function objectIdFn<TBuf extends Uint8Array = Uint8Array>(
   let random: Uint8Array
   let counter: number
 
-  if (options) {
+  // Options that set nothing keep the persistent identity and counter.
+  if (options && (options.msecs ?? options.counter ?? options.random) !== undefined) {
     const optRandom = options.random
     if (optRandom && optRandom.length < RANDOM_BYTES) {
       throw new InvalidInputError(

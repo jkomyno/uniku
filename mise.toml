@@ -1,5 +1,6 @@
 # Development, tests, and benchmarks all use these versions.
 [tools]
+actionlint = "1.7.12"
 bun = "1.5.0"
 deno = "2.9.2"
 node = "26.15.1"

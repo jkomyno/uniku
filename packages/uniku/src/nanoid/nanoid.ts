@@ -37,13 +37,6 @@ export type NanoidOptions = {
    * Length of generated ID. Default: 21. Minimum: 1. Maximum: 2048.
    */
   length?: number
-  /**
-   * Deprecated alias for `length`.
-   *
-   * @deprecated Use `length` instead. Will be removed in `1.0.0-rc.1`.
-   */
-  // TODO(v1-rc.1): remove this alias (tracked in docs/STABILITY.md).
-  size?: number
 }
 
 export type NanoidCreateOptions = {
@@ -318,12 +311,7 @@ function nanoidFn(sizeOrOptions?: number | NanoidOptions): string {
   }
 
   const options = sizeOrOptions
-  if (options.length !== undefined && options.size !== undefined) {
-    throw new InvalidInputError('CONFLICTING_OPTIONS', 'Pass only one of `length` or `size`, not both', {
-      strategy: 'nanoid',
-    })
-  }
-  const { alphabet: characters = URL_ALPHABET, length = options.size ?? DEFAULT_SIZE, random } = options
+  const { alphabet: characters = URL_ALPHABET, length = DEFAULT_SIZE, random } = options
   const alphabet = resolveAlphabet(characters)
   validateLength(length)
 

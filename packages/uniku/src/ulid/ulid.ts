@@ -147,7 +147,8 @@ function ulidFn<TBuf extends Uint8Array = Uint8Array>(
 ): TBuf
 function ulidFn<TBuf extends Uint8Array = Uint8Array>(options?: UlidOptions, buf?: TBuf, offset = 0): string | TBuf {
   let bytes: Uint8Array = lastBytes
-  if (options) {
+  // Options that set nothing keep the monotonic default path.
+  if (options && (options.msecs ?? options.random) !== undefined) {
     bytes = bytesFromOptions(options)
   } else {
     advanceSequence()

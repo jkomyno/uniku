@@ -412,12 +412,6 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
               "name": "counter",
               "optional": true,
               "type": "number"
-            },
-            {
-              "description": "Deprecated alias for `counter`; unsigned 32-bit sequence value.",
-              "name": "seq",
-              "optional": true,
-              "type": "number"
             }
           ],
           "typeName": "UuidV7Options"
@@ -811,12 +805,6 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
               "name": "counter",
               "optional": true,
               "type": "number"
-            },
-            {
-              "description": "Deprecated alias for `counter`; unsigned 32-bit sequence value.",
-              "name": "seq",
-              "optional": true,
-              "type": "number"
             }
           ],
           "typeName": "TypeidOptions"
@@ -824,7 +812,7 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
         "signatures": [
           {
             "description": "Generate a TypeID from a lowercase entity prefix and a UUID v7 suffix.",
-            "text": "typeid(prefix: string, options?: TypeidOptions): string"
+            "text": "typeid<TPrefix extends string>(prefix: TPrefix, options?: TypeidOptions): TypeidString<TPrefix>"
           },
           {
             "description": "Generate a TypeID with explicit options or write its 16 canonical UUID v7 bytes into a caller-owned buffer.",
@@ -832,7 +820,7 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
           },
           {
             "description": "Generate a TypeID string with optional timestamp, counter, or random bytes.",
-            "text": "typeid(prefix: string, options?: TypeidOptions, buf?: undefined, offset?: number): string"
+            "text": "typeid<TPrefix extends string>(\n    prefix: TPrefix,\n    options?: TypeidOptions,\n    buf?: undefined,\n    offset?: number,\n  ): TypeidString<TPrefix>"
           }
         ]
       },
@@ -858,7 +846,7 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
         "signatures": [
           {
             "description": "Build a TypeID from a prefix and 16 UUID bytes of any version.",
-            "text": "fromBytes(prefix: string, bytes: Uint8Array): string"
+            "text": "fromBytes<TPrefix extends string>(prefix: TPrefix, bytes: Uint8Array): TypeidString<TPrefix>"
           }
         ]
       },
@@ -884,7 +872,7 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
         "signatures": [
           {
             "description": "Build a TypeID from a prefix and a UUID string of any version.",
-            "text": "fromUuid(prefix: string, uuid: string): string"
+            "text": "fromUuid<TPrefix extends string>(prefix: TPrefix, uuid: string): TypeidString<TPrefix>"
           }
         ]
       },
@@ -910,7 +898,7 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
         "signatures": [
           {
             "description": "Return the lowest TypeID of a prefix for a millisecond. Pair it with `max()` to select IDs by creation time.",
-            "text": "min(prefix: string, msecs: number): string"
+            "text": "min<TPrefix extends string>(prefix: TPrefix, msecs: number): TypeidString<TPrefix>"
           }
         ]
       },
@@ -923,7 +911,7 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
         "signatures": [
           {
             "description": "Return the highest TypeID of a prefix for a millisecond.",
-            "text": "max(prefix: string, msecs: number): string"
+            "text": "max<TPrefix extends string>(prefix: TPrefix, msecs: number): TypeidString<TPrefix>"
           }
         ]
       },
@@ -994,12 +982,12 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
               "type": "Uint8Array"
             }
           ],
-          "typeName": "Cuid2Options"
+          "typeName": "CuidV2Options"
         },
         "signatures": [
           {
             "description": "Generate a CUID v2 string.",
-            "text": "cuidv2(options?: Cuid2Options): string"
+            "text": "cuidv2(options?: CuidV2Options): string"
           }
         ]
       },
@@ -1017,7 +1005,7 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
         ]
       }
     ],
-    "sourcePath": "packages/uniku/src/cuid2/cuid2.ts"
+    "sourcePath": "packages/uniku/src/cuid/v2.ts"
   },
   "nanoid": {
     "callable": true,
@@ -1046,12 +1034,6 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
             {
               "description": "Length of generated ID. Default: 21. Minimum: 1. Maximum: 2048.",
               "name": "length",
-              "optional": true,
-              "type": "number"
-            },
-            {
-              "description": "Deprecated alias for `length`.",
-              "name": "size",
               "optional": true,
               "type": "number"
             }
@@ -1224,12 +1206,6 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
               "name": "msecs",
               "optional": true,
               "type": "number"
-            },
-            {
-              "description": "Deprecated alias for `msecs`; timestamp in seconds since the Unix epoch.",
-              "name": "secs",
-              "optional": true,
-              "type": "number"
             }
           ],
           "typeName": "KsuidOptions"
@@ -1377,12 +1353,6 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
             {
               "description": "Timestamp in milliseconds since the Unix epoch. Defaults to Date.now(). ObjectID stores whole seconds, so sub-second precision is truncated.",
               "name": "msecs",
-              "optional": true,
-              "type": "number"
-            },
-            {
-              "description": "Deprecated alias for `msecs`; timestamp in seconds since the Unix epoch.",
-              "name": "secs",
               "optional": true,
               "type": "number"
             },
@@ -1773,12 +1743,6 @@ export const generatorApis: Record<GeneratorId, GeneratorApi> = {
             {
               "description": "Unix timestamp in milliseconds. Defaults to Date.now(). XID stores whole seconds, so sub-second precision is truncated.",
               "name": "msecs",
-              "optional": true,
-              "type": "number"
-            },
-            {
-              "description": "Deprecated alias for `msecs`; Unix timestamp in seconds.",
-              "name": "secs",
               "optional": true,
               "type": "number"
             },

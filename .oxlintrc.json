@@ -20,7 +20,12 @@
     ".agents",
     ".impeccable",
     ".context",
-    "tools/oxlint/**"
+    "tools/oxlint/**",
+    // Codemod fixtures contain pre-migration and unsupported syntax on purpose.
+    "codemods/v1/tests/**/input.*",
+    "codemods/v1/tests/**/expected.*",
+    "codemods/v1/tests/integration/consumer",
+    "codemods/v1/tests/integration/expected"
   ],
   // The anti-slop rules are vendored from the no-slop skill; see tools/oxlint/anti-slop/LICENSE.
   "jsPlugins": [
@@ -84,7 +89,7 @@
     {
       // Tests, smoke checks, and runnable examples assert runtime representations and feed
       // deliberately untyped values to public boundaries.
-      "files": ["**/__tests__/**", "packages/uniku/scripts/*-smoke*", "examples/**"],
+      "files": ["**/__tests__/**", "codemods/*/tests/**", "packages/uniku/scripts/*-smoke*", "examples/**"],
       "rules": {
         "anti-slop/no-runtime-typeof": "off",
         "anti-slop/no-unknown-parameters": "off",

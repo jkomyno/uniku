@@ -8,9 +8,16 @@ import { uuidv7 } from '../uuid/v7'
 
 export type TypeidOptions = UuidV7Options
 
+/** The string type of a TypeID: `user_${string}` for the literal prefix `'user'`, and `string` otherwise. */
+export type TypeidString<TPrefix extends string> = string extends TPrefix
+  ? string
+  : TPrefix extends ''
+    ? string
+    : `${TPrefix}_${string}`
+
 export type Typeid = {
   /** Generate a TypeID from a lowercase entity prefix and a UUID v7 suffix. */
-  (prefix: string, options?: TypeidOptions): string
+  <TPrefix extends string>(prefix: TPrefix, options?: TypeidOptions): TypeidString<TPrefix>
   /** Generate a TypeID with explicit options or write its 16 canonical UUID v7 bytes into a caller-owned buffer. */
   <TBuf extends Uint8Array = Uint8Array>(
     prefix: string,
@@ -19,21 +26,26 @@ export type Typeid = {
     offset?: number,
   ): TBuf
   /** Generate a TypeID string with optional timestamp, counter, or random bytes. */
-  (prefix: string, options?: TypeidOptions, buf?: undefined, offset?: number): string
+  <TPrefix extends string>(
+    prefix: TPrefix,
+    options?: TypeidOptions,
+    buf?: undefined,
+    offset?: number,
+  ): TypeidString<TPrefix>
   /** Convert a TypeID's suffix to its 16 UUID bytes. */
   toBytes(id: string): Uint8Array
   /** Build a TypeID from a prefix and 16 UUID bytes of any version. */
-  fromBytes(prefix: string, bytes: Uint8Array): string
+  fromBytes<TPrefix extends string>(prefix: TPrefix, bytes: Uint8Array): TypeidString<TPrefix>
   /** Convert a TypeID to its UUID string. */
   toUuid(id: string): string
   /** Build a TypeID from a prefix and a UUID string of any version. */
-  fromUuid(prefix: string, uuid: string): string
+  fromUuid<TPrefix extends string>(prefix: TPrefix, uuid: string): TypeidString<TPrefix>
   /** Read the UUID v7 timestamp embedded in a TypeID, in milliseconds. Throws for a TypeID that does not wrap a UUID v7. */
   timestamp(id: string): number
   /** Return the lowest TypeID of a prefix for a millisecond. Pair it with `max()` to select IDs by creation time. */
-  min(prefix: string, msecs: number): string
+  min<TPrefix extends string>(prefix: TPrefix, msecs: number): TypeidString<TPrefix>
   /** Return the highest TypeID of a prefix for a millisecond. */
-  max(prefix: string, msecs: number): string
+  max<TPrefix extends string>(prefix: TPrefix, msecs: number): TypeidString<TPrefix>
   /** Read a TypeID's entity prefix. */
   prefix(id: string): string
   /** Read a TypeID's base32 suffix. */
@@ -66,13 +78,16 @@ type ParsedTypeid = {
   bytes: Uint8Array
 }
 
-function assertValidPrefix(prefix: string): void {
+/**
+ * A bad prefix argument is invalid input. The same fault inside a TypeID string is a parse error.
+ */
+function assertValidPrefix(prefix: string, ErrorClass: typeof InvalidInputError | typeof ParseError): void {
   if (prefix.length === 0) {
     return
   }
 
   if (prefix.length > 63) {
-    throw new InvalidInputError('PREFIX_TOO_LONG', 'TypeID prefix must be at most 63 characters', {
+    throw new ErrorClass('PREFIX_TOO_LONG', 'TypeID prefix must be at most 63 characters', {
       strategy: 'typeid',
     })
   }
@@ -83,7 +98,7 @@ function assertValidPrefix(prefix: string): void {
     const isUnderscore = code === 95
 
     if (!isLowercaseLetter && !isUnderscore) {
-      throw new InvalidInputError(
+      throw new ErrorClass(
         'PREFIX_INVALID_CHAR',
         'TypeID prefix must contain only lowercase ASCII letters and underscores',
         { strategy: 'typeid' },
@@ -91,7 +106,7 @@ function assertValidPrefix(prefix: string): void {
     }
 
     if ((i === 0 || i === prefix.length - 1) && !isLowercaseLetter) {
-      throw new InvalidInputError('PREFIX_INVALID_BOUNDARY', 'TypeID prefix must start and end with a-z', {
+      throw new ErrorClass('PREFIX_INVALID_BOUNDARY', 'TypeID prefix must start and end with a-z', {
         strategy: 'typeid',
       })
     }
@@ -111,23 +126,9 @@ function decodeSuffixValue(suffix: string, index: number): number {
   return value
 }
 
-function assertValidSuffixBounds(suffix: string): void {
-  if (suffix.length !== TYPEID_SUFFIX_LENGTH) {
-    throw new ParseError('INVALID_LENGTH', `TypeID suffix must be 26 characters, got ${suffix.length}`, {
-      strategy: 'typeid',
-    })
-  }
-
-  if (suffix[0] > '7') {
-    throw new ParseError('VALUE_OUT_OF_RANGE', 'TypeID suffix must encode a 128-bit value', {
-      strategy: 'typeid',
-    })
-  }
-}
-
 function encodeBytesToSuffix(bytes: Uint8Array): string {
   if (bytes.length !== TYPEID_UUID_BYTE_LENGTH) {
-    throw new InvalidInputError('BYTES_INVALID_LENGTH', `UUID bytes must be 16 bytes, got ${bytes.length}`, {
+    throw new BufferError('BYTES_INVALID_LENGTH', `UUID bytes must be 16 bytes, got ${bytes.length}`, {
       strategy: 'typeid',
     })
   }
@@ -136,11 +137,21 @@ function encodeBytesToSuffix(bytes: Uint8Array): string {
 }
 
 function decodeSuffixToBytes(suffix: string): Uint8Array {
-  assertValidSuffixBounds(suffix)
+  if (suffix.length !== TYPEID_SUFFIX_LENGTH) {
+    throw new ParseError('INVALID_LENGTH', `TypeID suffix must be 26 characters, got ${suffix.length}`, {
+      strategy: 'typeid',
+    })
+  }
 
   const values = new Array<number>(TYPEID_SUFFIX_LENGTH)
   for (let i = 0; i < TYPEID_SUFFIX_LENGTH; i += 1) {
     values[i] = decodeSuffixValue(suffix, i)
+  }
+  // The first character carries only 3 bits of the 128-bit value.
+  if (values[0] > 7) {
+    throw new ParseError('VALUE_OUT_OF_RANGE', 'TypeID suffix must encode a 128-bit value', {
+      strategy: 'typeid',
+    })
   }
 
   const bytes = new Uint8Array(TYPEID_UUID_BYTE_LENGTH)
@@ -174,19 +185,18 @@ function parseTypeid(id: string): ParsedTypeid {
   const prefix = separatorIndex === -1 ? '' : id.slice(0, separatorIndex)
   const suffix = separatorIndex === -1 ? id : id.slice(separatorIndex + 1)
 
-  assertValidPrefix(prefix)
+  assertValidPrefix(prefix, ParseError)
   const bytes = decodeSuffixToBytes(suffix)
 
   return { prefix, suffix, bytes }
 }
 
-function joinPrefixAndSuffix(prefix: string, suffix: string): string {
-  return prefix === '' ? suffix : `${prefix}_${suffix}`
-}
-
-function formatTypeid(prefix: string, bytes: Uint8Array): string {
-  assertValidPrefix(prefix)
-  return joinPrefixAndSuffix(prefix, encodeBytesToSuffix(bytes))
+function formatTypeid<TPrefix extends string>(prefix: TPrefix, bytes: Uint8Array): TypeidString<TPrefix> {
+  assertValidPrefix(prefix, InvalidInputError)
+  const suffix = encodeBytesToSuffix(bytes)
+  const id = prefix === '' ? suffix : `${prefix}_${suffix}`
+  // SAFETY: only the empty prefix omits the separator, and TypeidString maps that prefix to string.
+  return id as TypeidString<TPrefix>
 }
 
 function timestampFromUuidV7Bytes(bytes: Uint8Array): number {
@@ -216,12 +226,7 @@ function validateTypeidOptions(options: TypeidOptions): void {
     })
   }
 
-  if (options.counter !== undefined && options.seq !== undefined) {
-    throw new InvalidInputError('CONFLICTING_OPTIONS', 'Pass only one of `counter` or `seq`, not both', {
-      strategy: 'typeid',
-    })
-  }
-  const counter = options.counter ?? options.seq
+  const counter = options.counter
   if (counter !== undefined && !isIntegerInRange(counter, 0, MAX_COUNTER)) {
     throw new InvalidInputError('COUNTER_OUT_OF_RANGE', `Counter must be an integer between 0 and ${MAX_COUNTER}`, {
       strategy: 'typeid',
@@ -236,7 +241,12 @@ function validateTypeidOptions(options: TypeidOptions): void {
   }
 }
 
-function typeidFn(prefix: string, options?: TypeidOptions, buf?: undefined, offset?: number): string
+function typeidFn<TPrefix extends string>(
+  prefix: TPrefix,
+  options?: TypeidOptions,
+  buf?: undefined,
+  offset?: number,
+): TypeidString<TPrefix>
 function typeidFn<TBuf extends Uint8Array = Uint8Array>(
   prefix: string,
   options: TypeidOptions | undefined,
@@ -261,7 +271,7 @@ function typeidFn<TBuf extends Uint8Array = Uint8Array>(
         { strategy: 'typeid' },
       )
     }
-    assertValidPrefix(prefix)
+    assertValidPrefix(prefix, InvalidInputError)
     return uuidv7(options, buf, offset)
   }
 
@@ -272,15 +282,11 @@ function typeidToBytes(id: string): Uint8Array {
   return parseTypeid(id).bytes
 }
 
-function typeidFromBytes(prefix: string, bytes: Uint8Array): string {
-  return formatTypeid(prefix, bytes)
-}
-
 function typeidToUuid(id: string): string {
   return formatUuidUnchecked(typeidToBytes(id))
 }
 
-function typeidFromUuid(prefix: string, uuid: string): string {
+function typeidFromUuid<TPrefix extends string>(prefix: TPrefix, uuid: string): TypeidString<TPrefix> {
   return formatTypeid(prefix, parseUuidFor(uuid, 'typeid'))
 }
 
@@ -288,11 +294,11 @@ function timestamp(id: string): number {
   return timestampFromUuidV7Bytes(parseTypeid(id).bytes)
 }
 
-function min(prefix: string, msecs: number): string {
+function min<TPrefix extends string>(prefix: TPrefix, msecs: number): TypeidString<TPrefix> {
   return typeidFn(prefix, { msecs: requireMsecs(msecs), counter: 0, random: LOWEST_RANDOM })
 }
 
-function max(prefix: string, msecs: number): string {
+function max<TPrefix extends string>(prefix: TPrefix, msecs: number): TypeidString<TPrefix> {
   return typeidFn(prefix, { msecs: requireMsecs(msecs), counter: MAX_COUNTER, random: HIGHEST_RANDOM })
 }
 
@@ -341,7 +347,7 @@ function isValid(id: unknown): id is string {
  */
 export const typeid: Typeid = Object.assign(typeidFn, {
   toBytes: typeidToBytes,
-  fromBytes: typeidFromBytes,
+  fromBytes: formatTypeid,
   toUuid: typeidToUuid,
   fromUuid: typeidFromUuid,
   timestamp,

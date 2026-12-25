@@ -146,8 +146,8 @@ packages/
       ulid/
         ulid.ts          # ULID implementation
         crockford.ts     # Crockford Base32 encoding
-      cuid2/
-        cuid2.ts         # CUID2 implementation (SHA3-512 based)
+      cuid/
+        v2.ts            # CUID v2 implementation (SHA3-512 based)
       nanoid/
         nanoid.ts        # Nanoid implementation
       ksuid/

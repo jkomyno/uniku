@@ -14,7 +14,8 @@ const START_MSECS = 1_702_387_456_789
 type Step = {
   /** Milliseconds the wall clock moves before the call. Negative values are rollbacks. */
   advance: number
-  output: 'string' | 'buffer'
+  /** `options` passes an empty options object, which must behave like passing none. */
+  output: 'string' | 'buffer' | 'options'
 }
 
 const steps = fc.array(
@@ -24,7 +25,7 @@ const steps = fc.array(
       { weight: 1, arbitrary: fc.constant(1) },
       { weight: 1, arbitrary: fc.integer({ min: -5_000, max: 5_000 }) },
     ),
-    output: fc.constantFrom('string', 'buffer'),
+    output: fc.constantFrom('string', 'buffer', 'options'),
   }),
   { minLength: 1, maxLength: 40 },
 )
@@ -46,6 +47,11 @@ function nextSequence(state: SequenceState | undefined, now: bigint, fresh: bigi
   if (state === undefined || now > state.time) return { time: now, counter: fresh }
   if (state.counter === maxCounter) return { time: state.time + 1n, counter: 0n }
   return { time: state.time, counter: state.counter + 1n }
+}
+
+/** The arguments that make a generator return its primary form. */
+function argumentsFor(output: 'string' | 'options'): [options?: object] {
+  return output === 'options' ? [{}] : []
 }
 
 /** Run one clock history and return the canonical bytes of every generated ID as an integer. */
@@ -98,7 +104,11 @@ describe('monotonic state under arbitrary clocks', () => {
       fc.asyncProperty(steps, randomByte, async (history, fill) => {
         const { uuidv7 } = await freshModule(fill, () => import('@/src/uuid/v7'))
         const samples = generate(history, setNow, (output) =>
-          toInteger(output === 'string' ? uuidv7.toBytes(uuidv7()) : uuidv7(undefined, new Uint8Array(16))),
+          toInteger(
+            output === 'buffer'
+              ? uuidv7(undefined, new Uint8Array(16))
+              : uuidv7.toBytes(uuidv7(...argumentsFor(output))),
+          ),
         )
 
         const fresh = (BigInt(fill) << 23n) | (BigInt(fill) << 16n) | (BigInt(fill) << 8n) | BigInt(fill)
@@ -125,7 +135,9 @@ describe('monotonic state under arbitrary clocks', () => {
       fc.asyncProperty(steps, randomByte, async (history, fill) => {
         const { ulid } = await freshModule(fill, () => import('@/src/ulid/ulid'))
         const samples = generate(history, setNow, (output) =>
-          toInteger(output === 'string' ? ulid.toBytes(ulid()) : ulid(undefined, new Uint8Array(16))),
+          toInteger(
+            output === 'buffer' ? ulid(undefined, new Uint8Array(16)) : ulid.toBytes(ulid(...argumentsFor(output))),
+          ),
         )
 
         let state: SequenceState | undefined
@@ -143,7 +155,7 @@ describe('monotonic state under arbitrary clocks', () => {
       fc.asyncProperty(steps, randomByte, async (history, fill) => {
         const { tsid } = await freshModule(fill, () => import('@/src/tsid/tsid'))
         const samples = generate(history, setNow, (output) =>
-          output === 'string' ? tsid() : toInteger(tsid(undefined, new Uint8Array(8))),
+          output === 'buffer' ? toInteger(tsid(undefined, new Uint8Array(8))) : tsid(...argumentsFor(output)),
         )
 
         let state: SequenceState | undefined
@@ -165,7 +177,11 @@ describe('monotonic state under arbitrary clocks', () => {
       fc.asyncProperty(steps, randomByte, async (history, fill) => {
         const { objectid } = await freshModule(fill, () => import('@/src/objectid/objectid'))
         const samples = generate(history, setNow, (output) =>
-          toInteger(output === 'string' ? objectid.toBytes(objectid()) : objectid(undefined, new Uint8Array(12))),
+          toInteger(
+            output === 'buffer'
+              ? objectid(undefined, new Uint8Array(12))
+              : objectid.toBytes(objectid(...argumentsFor(output))),
+          ),
         )
 
         let counter = repeated(fill, 3)
@@ -183,7 +199,9 @@ describe('monotonic state under arbitrary clocks', () => {
       fc.asyncProperty(steps, randomByte, async (history, fill) => {
         const { xid } = await freshModule(fill, () => import('@/src/xid/xid'))
         const samples = generate(history, setNow, (output) =>
-          toInteger(output === 'string' ? xid.toBytes(xid()) : xid(undefined, new Uint8Array(12))),
+          toInteger(
+            output === 'buffer' ? xid(undefined, new Uint8Array(12)) : xid.toBytes(xid(...argumentsFor(output))),
+          ),
         )
 
         let counter = repeated(fill, 3)

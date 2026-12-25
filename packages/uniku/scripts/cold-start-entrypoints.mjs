@@ -8,7 +8,6 @@ const INVOKE = {
   'uuid/v8': (module) => module.uuidv8(new Uint8Array(16)),
   ulid: (module) => module.ulid(),
   typeid: (module) => module.typeid('benchmark'),
-  cuid2: (module) => module.cuid2(),
   'cuid/v2': (module) => module.cuidv2(),
   nanoid: (module) => module.nanoid(),
   ksuid: (module) => module.ksuid(),

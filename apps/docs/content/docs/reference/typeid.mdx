@@ -14,6 +14,16 @@ const userId = typeid('user')
 typeid.prefix(userId) // 'user'
 ```
 
+A literal prefix also types the result, so TypeScript rejects an order ID where a user ID belongs:
+
+```ts
+type UserId = `user_${string}`
+
+const id: UserId = typeid('user')
+```
+
+A prefix known only at runtime gives a plain `string`. The type cannot separate a prefix from a longer one that extends it with an underscore, such as `user` and `user_admin`.
+
 ## Wrapping an existing UUID
 
 `typeid.fromUuid()` and `typeid.fromBytes()` accept a UUID of any version, as the [TypeID specification](https://github.com/jetify-com/typeid/tree/main/spec) recommends. So do `toUuid()`, `toBytes()`, `prefix()`, `suffix()`, and `isValid()`. Wrapping a name-based [UUID v5](/docs/reference/uuid-v5) gives a TypeID that is the same every time you derive it.
@@ -29,6 +39,10 @@ typeid.fromUuid('tool', uuidv5('https://example.com/tools/a', uuidv5.URL))
 ```
 
 A string that is not a UUID throws a `ParseError` with code `INVALID_LENGTH`, `INVALID_FORMAT`, or `INVALID_CHAR`.
+
+## Prefix errors
+
+A prefix must be 0 to 63 lowercase letters and underscores, starting and ending with a letter. A bad `prefix` argument throws an `InvalidInputError`. The same fault inside a TypeID string you parse throws a `ParseError`. Both use the codes `PREFIX_TOO_LONG`, `PREFIX_INVALID_CHAR`, and `PREFIX_INVALID_BOUNDARY`.
 
 ## Timestamps
 

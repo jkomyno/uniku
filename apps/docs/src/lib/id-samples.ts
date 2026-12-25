@@ -29,7 +29,7 @@ function generateOne(key: FormatKey, options: GenerationOptions): string {
     case 'cuid2':
       return cuidv2({ length: options.cuid2Length })
     case 'nanoid':
-      return nanoid({ size: options.nanoidSize, alphabet: options.nanoidAlphabet })
+      return nanoid({ length: options.nanoidSize, alphabet: options.nanoidAlphabet })
     case 'ksuid':
       return ksuid()
     case 'objectid':
