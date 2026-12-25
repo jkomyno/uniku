@@ -10,9 +10,11 @@ The library may reach `1.0.0` while the CLI remains on `0.x`.
 
 The `uniku@1.x` public entry points are:
 
+- `uniku/uuid`
 - `uniku/uuid/v4`
 - `uniku/uuid/v5`
 - `uniku/uuid/v7`
+- `uniku/uuid/v8`
 - `uniku/ulid`
 - `uniku/typeid`
 - `uniku/cuid/v2`
@@ -74,7 +76,10 @@ The v1 compatibility matrix covers:
 - current stable Chromium and compatible evergreen browsers.
 
 Other runtimes that implement the same standards may work, but are not part of
-the tested compatibility promise. Runtime support refers to the library. The
+the tested compatibility promise. React Native is one of them. Its Hermes engine
+has no `crypto.getRandomValues`, so an application must install a polyfill such
+as `react-native-get-random-values` before it generates an ID. uniku reads
+`globalThis.crypto` on first use, so the polyfill may load after uniku. Runtime support refers to the library. The
 standalone CLI supports macOS x64/arm64 and Linux x64/arm64. Windows binaries
 are out of scope.
 
@@ -148,9 +153,15 @@ requires 2^24 IDs from one process inside one second.
 - TSID keeps its node ID, clock, and counter when only `node`, `nodeBits`, or
   `epoch` is configured, including an empty options object. Its stateful calls
   share one sequence per isolate and advance virtual time on counter overflow.
-  An explicit `msecs` or `counter` bypasses that sequence.
+  Generators from `tsid.create()` share that same sequence. An explicit `msecs`
+  or `counter` bypasses it.
 - UUID v7, ULID, and ObjectID bypass their default state when given explicit
   options. XID retains its shared counter unless `counter` is supplied.
+- KSUID keeps no ordering state. IDs made in the same second sort randomly, as
+  the format specifies.
+
+`min(msecs)` and `max(msecs)` return the lowest and highest ID that a format can
+store for a timestamp. They never read or advance generator state.
 
 Monotonicity is process-local. It does not coordinate independent machines or
 isolates.
@@ -181,15 +192,16 @@ release gates.
 
 The compatibility benchmark runs uniku and each reference implementation in
 fresh processes, with four repetitions split evenly between both launch
-orders. Each sample times a calibrated batch of calls against the built entry
-points. Its result is the per-row median, and the `gh-benchmarks` baseline
-retains a rolling history of action-level medians. This competitor run happens
+orders. Every row runs on the Node.js LTS and Bun versions pinned in
+`mise.toml`, on one runner. Each sample times a calibrated batch of calls against the built entry
+points. Its result is the per-row median, and the `gh-benchmarks` baselines
+retain a rolling history of action-level medians for each runtime. This competitor run happens
 on `main`, weekly, and on demand. Pull requests instead compare uniku's rows
 against the merge base on the same runner, with four alternating repetitions per
-side, and diff the bundle size of every entry point against the merge base.
+side and runtime, and diff the bundle size of every entry point against the merge base.
 Comparison uses each runner's RME and robust within-action repetition
-dispersion, plus robust across-action dispersion for the rolling baseline. Node
-cold starts are measured separately from built entry points as both
+dispersion, plus robust across-action dispersion for the rolling baseline. Cold
+starts are measured separately from built entry points as both
 process-to-exit and import-plus-first generation time. They are not mixed with
 warmed throughput measurements.
 

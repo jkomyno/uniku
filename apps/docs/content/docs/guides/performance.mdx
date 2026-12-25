@@ -12,6 +12,10 @@ uniku. Application performance still depends on where and how IDs are created.
 Treat every ratio on this page as an order of magnitude, not a guarantee. Read
 [how to read these numbers](#how-to-read-these-numbers) before quoting one.
 
+**This snapshot predates `uniku@0.11.0`.** That release replaced the string
+encoders and the random pooling, and the benchmark now reads every ID it times.
+The ratios below describe the older code until a new CI run replaces them.
+
 ## Generation speed
 
 The ratios below come from a [four-repetition CI run](https://github.com/jkomyno/uniku/actions/runs/44526064575)
@@ -23,7 +27,7 @@ repetitions, as `bench-summary` prints it in the `Spread` column.
 
 | Generator | Reference | uniku / reference | What the row actually compares |
 | --- | --- | ---: | --- |
-| UUID v4 | `uuid@14.0.3` | 1.3× (±15%) | Same native primitive behind two wrappers (see below) |
+| UUID v4 | `uuid@14.0.3` | 1.3× (±15%) | The same native call behind two wrappers in this snapshot (see below) |
 | UUID v5 (short name) | `uuid@14.0.3` | 4.9× (±4%) | SHA-1 over a 15-byte name |
 | UUID v5 (256-char name) | `uuid@14.0.3` | 2.3× (±4%) | SHA-1 over a 256-byte name |
 | UUID v7 | `uuid@14.0.3` | 7.2× (±3%) | Both encode timestamp, counter, and random tail |
@@ -52,15 +56,11 @@ rolling baseline. No figure comes from an unpublished local run. Re-running the
 commands below on your own hardware is the only way to get a number that applies
 to your hardware, so treat the table as a shape, not a scoreboard.
 
-**The UUID v4 row compares two wrappers, not two algorithms.** Both sides end in
-the same native call, but not by the same route: uniku resolves
-`crypto.randomUUID` once at module load and calls the bound function, while
-`uuid@14.0.3` re-reads `crypto.randomUUID` on every invocation. Measured on a
-per-call basis that is zero property reads against two. So this row measures
-wrapper overhead on top of a shared native primitive. That is a real cost that
-callers pay, but it is not evidence that uniku generates UUIDs faster, and it is
-not a noise control. It is also the row with the widest spread across the run's
-repetitions (±15%).
+**The UUID v4 row compares two wrappers, not two algorithms.** In this snapshot
+both sides end in `crypto.randomUUID`, so the row measures wrapper overhead. It is
+also the row with the widest spread across the run's repetitions (±15%). Since
+`0.11.0`, uniku builds UUID v4 from its own random pool instead. That is
+faster on Node.js and slower on Bun, whose native `crypto.randomUUID` is quick.
 
 **Three rows are not like-for-like on work done.** The TypeID, KSUID, and TSID rows
 compare uniku returning its primary value directly against a reference that
@@ -71,31 +71,35 @@ as much as encoding speed.
 `detectPRNG()` — feature detection plus `detectRoot()` — on every `ulid()` call,
 draws its 16 random characters through 16 separate
 `getRandomValues(new Uint8Array(1))` calls, and builds the string by prepending.
-uniku draws 16 bytes once per millisecond and increments the existing 80-bit tail
+uniku draws 10 bytes once per millisecond and increments the existing 80-bit tail
 for every further call in that millisecond, so most iterations of a tight
 benchmark loop perform no random draw at all. Both behaviours are deliberate, and
 both are part of the ratio; describing only the reference's overhead would leave
 the largest number on this page under-qualified.
 
-**Everything here is one engine.** These are Node.js numbers on V8, and several
-hot paths are unrolled for it. Bun, Deno, and browser engines are covered by the
-correctness matrix, not by these measurements.
+**Everything in this table is one engine.** These are Node.js numbers on V8, and
+several hot paths are unrolled for it. CI now measures the same rows on Bun too,
+and each run prints a Bun versus Node.js table. Deno and browser engines are
+covered by the correctness matrix, not by these measurements.
 
 ## Methodology
 
 The [compatibility benchmark](https://github.com/jkomyno/uniku/blob/main/packages/uniku/__tests__/bench/compat.bench.ts)
 runs each implementation in a fresh process, so neither side inherits the other's
-warmed JIT state or shared buffers. CI runs it in two ways.
+warmed JIT state or shared buffers. CI runs it on the Node.js LTS and Bun versions
+pinned in [`mise.toml`](https://github.com/jkomyno/uniku/blob/main/mise.toml), on
+one runner, in two ways.
 
 The competitor run compares uniku with the reference packages. It runs on every
 push to `main` that touches the measured code, once a week, and on demand. It
 balances both launch orders across four repetitions, reports the per-row median
-in the job summary, and adds that median to the rolling baseline on the
+in the job summary, and adds that median to each runtime's rolling baseline on the
 `gh-benchmarks` branch.
 
 The pull request run compares the change with its merge base. It builds both
 checkouts on the same runner and runs only uniku's rows, alternating which
-checkout goes first across four repetitions per side. The comment on the pull
+checkout goes first across four repetitions per side and runtime. Both sides use the
+pull request's timing harness. The comment on the pull
 request compares the per-row medians of both sides. Measuring both sides on one
 runner removes the host-to-host variance that a comparison against a stored
 baseline would carry. The same comment lists the gzipped size of every entry
@@ -107,6 +111,10 @@ as it ships. Each sample times a batch of calls sized to last about 50 µs and
 records the mean time per call. The fastest rows take tens of nanoseconds per
 call, close to the timer's resolution, so timing one call at a time would mostly
 measure the timer and the harness.
+
+The harness reads one character of every ID. V8 defers string concatenation until
+something reads the string, so a benchmark that ignores its IDs reports a
+concatenating generator as faster than callers find it.
 
 The Sqids compatibility rows use the same 560-word blocklist from `sqids@0.3.0`
 in both implementations. They reuse the configured encoders across iterations.
@@ -129,8 +137,8 @@ instead of blocking a release, and the deterministic build, type, test,
 packed-package, runtime, and bundle checks are the actual gates.
 
 Recorded results live in [the CI run](https://github.com/jkomyno/uniku/actions/runs/44526064575),
-and the [rolling baseline](https://raw.githubusercontent.com/jkomyno/uniku/gh-benchmarks/baseline.json)
-tracks later runs.
+and the [rolling baselines](https://github.com/jkomyno/uniku/tree/gh-benchmarks)
+track later runs.
 
 ## Bundle size
 
@@ -141,20 +149,22 @@ level 9:
 
 | Import | Minified + gzipped |
 | --- | ---: |
-| `uniku/uuid/v4` | ~1.2 KB |
-| `uniku/uuid/v5` | ~1.8 KB |
-| `uniku/uuid/v7` | ~1.7 KB |
-| `uniku/ulid` | ~1.9 KB |
-| `uniku/typeid` | ~2.9 KB |
-| `uniku/cuid2` | ~1.0 KB |
-| `uniku/cuid/v2` | ~1.0 KB |
-| `uniku/nanoid` | ~1.2 KB |
-| `uniku/ksuid` | ~1.5 KB |
-| `uniku/objectid` | ~1.6 KB |
+| `uniku/uuid` | ~1.1 KB |
+| `uniku/uuid/v4` | ~1.4 KB |
+| `uniku/uuid/v5` | ~1.9 KB |
+| `uniku/uuid/v7` | ~2.1 KB |
+| `uniku/uuid/v8` | ~1.3 KB |
+| `uniku/ulid` | ~2.0 KB |
+| `uniku/typeid` | ~3.3 KB |
+| `uniku/cuid/v2` | ~985 B |
+| `uniku/nanoid` | ~1.4 KB |
+| `uniku/sqid` | ~1.8 KB |
+| `uniku/ksuid` | ~1.8 KB |
+| `uniku/objectid` | ~1.7 KB |
 | `uniku/tsid` | ~1.7 KB |
 | `uniku/xid` | ~2.1 KB |
-| `uniku/errors` | ~445 B |
-| `uniku/generators` | ~101 B |
+| `uniku/errors` | ~451 B |
+| `uniku/generators` | ~104 B |
 
 These numbers are reproducible byte-for-byte with `pnpm bundle:summary`.
 
@@ -175,7 +185,8 @@ pnpm bundle:summary
 pnpm --filter uniku bench:cold-start
 ```
 
-`bench:compat` runs uniku and the reference packages in separate processes, and
+`bench:compat` runs uniku and the reference packages in separate processes. It
+uses Node.js unless you set `UNIKU_BENCH_RUNTIME=bun`, and
 `bench:summary` reads those results and prints a comparison table. CI repeats the
 compatibility run four times with balanced launch orders, which is what populates
 the `Spread` column. `bundle:summary` builds each entry point and reports its
@@ -191,7 +202,9 @@ git worktree add --detach ../uniku-base "$(git merge-base HEAD origin/main)"
 pnpm --filter uniku build
 cd packages/uniku
 bun scripts/bench-ab.ts ../../../uniku-base/packages/uniku /tmp/uniku-bench-ab
-bun scripts/bench-compare.ts /tmp/uniku-bench-ab/base.json /tmp/uniku-bench-ab/head.json
+bun scripts/bench-compare.ts /tmp/uniku-bench-ab/base-node.json /tmp/uniku-bench-ab/head-node.json
+bun scripts/bench-compare.ts /tmp/uniku-bench-ab/base-bun.json /tmp/uniku-bench-ab/head-bun.json
+bun scripts/bench-runtimes.ts /tmp/uniku-bench-ab/head-node.json /tmp/uniku-bench-ab/head-bun.json
 bun scripts/bundle-summary.ts --root ../../../uniku-base/packages/uniku --json /tmp/uniku-bench-ab/bundle-base.json
 bun scripts/bundle-summary.ts --baseline /tmp/uniku-bench-ab/bundle-base.json
 ```

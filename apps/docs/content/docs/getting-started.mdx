@@ -113,6 +113,8 @@ Each format is independently importable and tree-shakeable. Install one package,
 
 See [Choosing an ID](/docs/guides/choosing-an-id) for the trade-offs, or open a [generator reference](/docs/reference/uuid-v7) when you already know which format you need.
 
+To validate a UUID whose version you do not control, use [`uniku/uuid`](/docs/reference/uuid).
+
 ## Why byte helpers exist
 
 UUIDs, ULIDs, TypeIDs, KSUIDs, ObjectIDs, XIDs, and TSIDs have a canonical binary representation. Their `toBytes()` and `fromBytes()` helpers let you store and transport that representation without inventing a second codec.
