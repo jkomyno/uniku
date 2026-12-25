@@ -188,19 +188,9 @@ jobs:
           "$prefix_dir/bin/uniku" --help >/dev/null
           "$prefix_dir/bin/uniku" uuid >/dev/null
 
-      - name: Build CLI binary (smoke test)
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          cd packages/cli
-          bun scripts/build-binary.ts --target=bun-linux-x64 --name=uniku-linux-x64
-          bun scripts/build-binary.ts --target=bun-linux-arm64 --name=uniku-linux-arm64
-
-          for artifact in uniku-linux-x64 uniku-linux-arm64; do
-            tar -tzf "dist/${artifact}.tar.gz" | grep -qx 'uniku'
-            test -x "dist/${artifact}"
-          done
+  cli-binaries:
+    name: CLI Binaries
+    uses: ./.github/workflows/cli-binaries.yaml
 
   preview:
     name: Preview Release

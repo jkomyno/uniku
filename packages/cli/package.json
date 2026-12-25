@@ -37,6 +37,7 @@
     "clean": "rimraf build .turbo",
     "build": "tsdown --config-loader unrun",
     "build:binary": "bun scripts/build-binary.ts",
+    "smoke:binary": "bun scripts/smoke-binary.ts",
     "install:binary": "bun scripts/install-binary.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

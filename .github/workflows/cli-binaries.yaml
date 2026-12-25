@@ -1,0 +1,54 @@
+name: CLI Binaries
+
+# Bun compiles ahead of time only for the platform it runs on, so each binary builds on its own
+# runner. CI and Release both call this workflow, so a release ships what CI tested.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.artifact_name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - artifact_name: uniku-linux-x64
+            runner: ubuntu-latest
+          - artifact_name: uniku-linux-arm64
+            runner: ubuntu-24.04-arm
+          - artifact_name: uniku-darwin-x64
+            runner: macos-26-intel
+          - artifact_name: uniku-darwin-arm64
+            runner: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
+
+      - name: Setup Node.js
+        uses: ./.github/actions/setup-node
+
+      - name: Setup Bun
+        uses: ./.github/actions/setup-bun
+
+      - name: Build
+        run: pnpm build
+
+      - name: Build CLI binary
+        run: pnpm --filter @uniku/cli build:binary
+
+      - name: Smoke test CLI binary
+        run: pnpm --filter @uniku/cli smoke:binary
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: ${{ matrix.artifact_name }}
+          if-no-files-found: error
+          path: |
+            packages/cli/dist/${{ matrix.artifact_name }}.tar.gz
+            packages/cli/dist/${{ matrix.artifact_name }}.tar.gz.sha256
