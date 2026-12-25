@@ -57,8 +57,8 @@ pnpm test:e2e:cloudflare
 ```
 
 CI resolves its runtime versions from `mise.toml`. The package test suite runs on
-the pinned Node.js 25.x and 24 LTS versions and the exact supported Node.js 22.12.0 minimum without
-invoking pnpm under the older runtime. Bun canary and the pinned latest Deno
+the pinned Node.js LTS and previous LTS versions and the exact supported Node.js 22.12.0 minimum without
+invoking pnpm under the older runtime. The pinned Bun and Deno versions
 exercise the library runtime smokes. Add package-local `test:unit` or
 `test:integration` scripts to `scripts/ci-node-matrix-tests.sh` when new
 packages need Node.js matrix coverage.

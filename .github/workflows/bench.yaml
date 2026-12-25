@@ -18,7 +18,7 @@ on:
       # The competitor table also measures the reference packages' versions.
       - "pnpm-lock.yaml"
       - "mise.toml"
-      - ".github/actions/setup-bench-runtimes/**"
+      - ".github/actions/**"
       - ".github/workflows/bench.yaml"
   pull_request:
     paths:
@@ -34,7 +34,7 @@ on:
       - "tsdown.config.base.ts"
       - "vitest.config.base.ts"
       - "mise.toml"
-      - ".github/actions/setup-bench-runtimes/**"
+      - ".github/actions/**"
       - ".github/workflows/bench.yaml"
   schedule:
     # Weekly competitor run, so reference package releases show up without a uniku change.
@@ -69,8 +69,8 @@ jobs:
       - name: Setup Node.js
         uses: ./.github/actions/setup-node
 
-      - name: Setup benchmark runtimes
-        uses: ./.github/actions/setup-bench-runtimes
+      - name: Setup Bun
+        uses: ./.github/actions/setup-bun
 
       - name: Check out merge base
         run: |
@@ -198,8 +198,8 @@ jobs:
       - name: Setup Node.js
         uses: ./.github/actions/setup-node
 
-      - name: Setup benchmark runtimes
-        uses: ./.github/actions/setup-bench-runtimes
+      - name: Setup Bun
+        uses: ./.github/actions/setup-bun
 
       - name: Build
         run: pnpm --filter uniku build
@@ -254,9 +254,7 @@ jobs:
             git rm -rf . 2>/dev/null || true
           fi
 
-          # Copy the rolling action-level aggregates and commit. The old single file mixed in
-          # Node.js 25 results.
-          git rm --quiet --ignore-unmatch baseline.json
+          # Copy the rolling action-level aggregates and commit.
           cp "$RUNNER_TEMP/baseline-node.json" "$RUNNER_TEMP/baseline-bun.json" .
           git add baseline-node.json baseline-bun.json
           git commit -m "Update benchmark baseline from ${{ github.sha }}" --allow-empty
